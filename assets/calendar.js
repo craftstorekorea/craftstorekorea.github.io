@@ -395,7 +395,7 @@
     chip.addEventListener("pointerdown", function (e) {
       if (e.button != null && e.button !== 0) return;
       if (item && item.kind !== "issue") return;   /* 예약·반복은 옮기지 않습니다 */
-      C.drag = { chip: chip, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+      C.drag = { chip: chip, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId, item: item };
       try { chip.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
       document.addEventListener("pointermove", onDragMove);
       document.addEventListener("pointerup", onDragUp);
@@ -432,11 +432,64 @@
     var dx = Math.abs(e.clientX - C.drag.x), dy = Math.abs(e.clientY - C.drag.y);
     if (!C.drag.moved && dx + dy < 8) return;
     C.drag.moved = true;
-    C.drag.chip.classList.add("is-dragging");
-    var el = document.elementFromPoint(e.clientX, e.clientY);
-    var cell = el && el.closest ? el.closest("[data-day]") : null;
+    if (C.drag.chip && C.drag.chip.classList) C.drag.chip.classList.add("is-dragging");
+    var cell = cellAt(e.clientX, e.clientY);
     $$(".cal-cell").forEach(function (c) { c.classList.toggle("is-over", c === cell); });
+    dragEdge(e);
     e.preventDefault();
+  }
+
+  /* ---------------- v10.19 — 달력 가장자리에서 달 넘기기 ----------------
+     월말에 마지막 주 배지를 다음 달로 끌면 42칸 격자 밖이라 놓을 칸이 없었습니다.
+     위·아래 가장자리에 0.6초 머무르면 그 달로 넘겨 격자를 다시 그리고, 끌던 배지는 그대로
+     이어서 놓을 수 있습니다(놓을 때는 포인터 아래 칸의 날짜를 씁니다). */
+  var EDGE_MS = 600;
+  var EDGE_PX = 48;
+  var edge = { dir: 0, timer: 0, lock: false };
+
+  function cellAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    return (el && el.closest) ? el.closest("[data-day]") : null;
+  }
+
+  function clearEdge() {
+    if (edge.timer) { clearTimeout(edge.timer); edge.timer = 0; }
+    edge.dir = 0;
+    edge.lock = false;
+    var g = $("#cal-grid");
+    if (g) { g.classList.remove("is-edge-next"); g.classList.remove("is-edge-prev"); }
+  }
+
+  function dragEdge(e) {
+    if (C.view !== "month") return;
+    var grid = $("#cal-grid");
+    if (!grid) return;
+    var box = grid.getBoundingClientRect();
+    var dir = e.clientY > box.bottom - EDGE_PX ? 1 : (e.clientY < box.top + EDGE_PX ? -1 : 0);
+    if (!dir) { edge.dir = 0; edge.lock = false; grid.classList.remove("is-edge-next"); grid.classList.remove("is-edge-prev"); return; }
+    if (dir !== edge.dir) {
+      edge.dir = dir;
+      if (edge.timer) { clearTimeout(edge.timer); edge.timer = 0; }
+      grid.classList.toggle("is-edge-next", dir > 0);
+      grid.classList.toggle("is-edge-prev", dir < 0);
+      calMsg(I(dir > 0 ? "cal.edgeNext" : "cal.edgePrev"));
+    }
+    if (edge.lock || edge.timer) return;
+    edge.timer = setTimeout(function () {
+      edge.timer = 0;
+      edge.lock = true;                      /* 가장자리에서 빼야 다시 넘어갑니다 */
+      if (!C.drag) return;
+      var step = edge.dir || dir;
+      C.cursor = monthShift(monthStart(C.cursor || todayKST()), step) + "-01";
+      edge.dir = 0;
+      var g = $("#cal-grid");
+      if (g) { g.classList.remove("is-edge-next"); g.classList.remove("is-edge-prev"); }
+      calMsg(I(step > 0 ? "cal.nextMonth" : "cal.prevMonth"));
+      var t = $("#cal-title");
+      if (t) t.textContent = monthLabel(monthStart(C.cursor));
+      paint();          /* 지금 가진 자료로 먼저 그리고 */
+      load(true);       /* 새 범위의 일감·예약을 받아 다시 그립니다 */
+    }, EDGE_MS);
   }
 
   function onDragUp(e) {
@@ -444,16 +497,16 @@
     document.removeEventListener("pointerup", onDragUp);
     var d = C.drag;
     C.drag = null;
+    clearEdge();
     if (!d) return;
-    d.chip.classList.remove("is-dragging");
+    if (d.chip && d.chip.classList) d.chip.classList.remove("is-dragging");
     $$(".cal-cell").forEach(function (c) { c.classList.remove("is-over"); });
     if (!d.moved) return;
     C.suppressClick = true;
     setTimeout(function () { C.suppressClick = false; }, 400);
-    var el = document.elementFromPoint(e.clientX, e.clientY);
-    var cell = el && el.closest ? el.closest("[data-day]") : null;
+    var cell = cellAt(e.clientX, e.clientY);
     if (!cell) return;
-    var item = findItem(d.chip.getAttribute("data-cal-item"), "issue", d.chip.getAttribute("data-date"));
+    var item = d.item || findItem(d.chip.getAttribute("data-cal-item"), "issue", d.chip.getAttribute("data-date"));
     if (!item) return;
     var day = cell.getAttribute("data-day");
     if (day === item.date) return;
@@ -511,11 +564,11 @@
       var delta = dayNumber(day) - dayNumber(item.date);
       body.starts_on = addDays(item.starts, delta);
     }
-    if (chip) chip.classList.add("is-saving");
+    if (chip && chip.classList) chip.classList.add("is-saving");
     request("issues?id=eq." + encodeURIComponent(item.id), {
       method: "PATCH", prefer: "return=representation", body: body
     }).then(function (r) {
-      if (chip) chip.classList.remove("is-saving");
+      if (chip && chip.classList) chip.classList.remove("is-saving");
       if (!r.ok) {
         calMsg(I("cal.moveFail") + " " + String((r.data && r.data.message) || r.text || "").slice(0, 120), "err");
         return;
@@ -527,7 +580,7 @@
       calMsg(I("cal.moved", { no: "#" + (item.no == null ? "" : item.no), date: item.date }), "ok");
       paint();
     }).catch(function () {
-      if (chip) chip.classList.remove("is-saving");
+      if (chip && chip.classList) chip.classList.remove("is-saving");
       calMsg(I("cal.moveFail"), "err");
     });
   }

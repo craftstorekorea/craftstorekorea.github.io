@@ -888,7 +888,7 @@
   var NTF_KIND = { approval: "결재", issue: "일감", comment: "댓글", form: "폼", deadline: "마감", recur: "반복", system: "시스템" };
   var NTF_ST = { queued: "대기", sending: "보내는 중", sent: "발송", failed: "실패", skipped: "건너뜀" };
   var NTF = { loaded: false, queue: [], people: {}, runs: [], status: null, fnError: "", busy: false, bound: false,
-    mail: { enabled: false, busy: false } };
+    fns: { hook: null, push: null }, mail: { enabled: false, busy: false } };
 
   function ntfMsg(text, kind) {
     var el = $("#ntf-msg");
@@ -961,7 +961,7 @@
       ntfPaintRuns();
       ntfPaintMail();
       ntfPaintBadge();
-      return ntfLoadStatus();
+      return ntfLoadStatus().then(ntfLoadFunctions);
     }).then(function () {
       ntfPaintKpis();
       if (stamp) stamp.textContent = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
@@ -1066,6 +1066,69 @@
     }).catch(function () {
       NTF.fnError = "Edge Function notify 에 연결하지 못했습니다(네트워크 또는 미배포).";
     });
+  }
+
+  /* v10.19 — Edge Function 연결 상태(webhook-dispatch · push-send).
+     함수가 아직 없으면 404 를 그대로 보여 주고, 화면은 인앱 알림으로 계속 동작합니다. */
+  function ntfFnProbe(name) {
+    var token = window.CRAFT_ADMIN && window.CRAFT_ADMIN.token ? window.CRAFT_ADMIN.token() : null;
+    if (!token || !CFG.url) return Promise.resolve({ error: "no_session" });
+    var url = String(CFG.url).replace(/\/+$/, "") + "/functions/v1/" + name + "?status=1";
+    return fetch(url, {
+      headers: { apikey: CFG.anonKey || "", Authorization: "Bearer " + token },
+      cache: "no-store"
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var d = null;
+        try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
+        /* 함수가 있으면 function 이름이 담긴 JSON 이 옵니다. HTML·빈 응답은 미배포로 봅니다. */
+        if (r.ok && d && (d.function || d.configured !== undefined || d.webhooks !== undefined)) return d;
+        return { error: "HTTP " + r.status, missing: r.status === 404 || r.ok };
+      });
+    }).catch(function () { return { error: "network" }; });
+  }
+
+  function ntfLoadFunctions() {
+    return Promise.all([ntfFnProbe("webhook-dispatch"), ntfFnProbe("push-send")]).then(function (out) {
+      NTF.fns.hook = out[0];
+      NTF.fns.push = out[1];
+      ntfPaintFunctions();
+    });
+  }
+
+  function ntfFnText(d, kind) {
+    if (!d) return "확인 중";
+    if (d.missing) return "미배포";
+    if (d.error) return "확인 불가(" + d.error + ")";
+    if (kind === "hook") {
+      return "연결됨 · 활성 웹훅 " + num(d.webhooks || 0) + " · 대기 " + num(d.pending || 0);
+    }
+    if (!d.configured) return "연결됨 · VAPID 키 없음(안전 대체)";
+    if (d.lib === false) return "연결됨 · 전송 라이브러리 없음";
+    return "연결됨 · 구독 " + num(d.subscriptions || 0) + " · 대기 " + num(d.pending || 0);
+  }
+
+  function ntfPaintFunctions() {
+    var box = $("#ntf-fn-list");
+    if (!box) return;
+    var h = NTF.fns.hook || null, p = NTF.fns.push || null;
+    function row(name, d, kind, hint) {
+      var txt = ntfFnText(d, kind);
+      var bad = !d || d.missing || d.error || (kind === "push" && d && d.lib === false);
+      return '<div class="ntf-secret-row"><b>' + esc(name) + '</b><span>' + esc(hint) + '</span>' +
+        '<em class="' + (bad ? "is-off" : "is-on") + '">' + esc(txt) + '</em></div>';
+    }
+    box.innerHTML =
+      row("webhook-dispatch", h, "hook", "웹훅 발송(슬랙·디스코드·시트)") +
+      row("push-send", p, "push", "브라우저 웹 푸시 발송") +
+      (h && h.missing ? '<p class="ntf-warn">webhook-dispatch 가 아직 배포되지 않았습니다. 배포하면 대기 웹훅을 서버가 보냅니다(지금은 브라우저가 직접 시도).</p>' : "") +
+      (p && p.missing ? '<p class="ntf-warn">push-send 가 아직 배포되지 않았습니다. 브라우저 알림은 열린 탭에서만 동작합니다.</p>' : "") +
+      (p && !p.missing && !p.error && !p.configured
+        ? '<p class="ntf-warn">VAPID 키가 없어 웹 푸시는 skipped(no_vapid) 로 남습니다. 인앱 알림은 정상 동작합니다. 대시보드 → Edge Functions → Secrets 에 VAPID_PUBLIC_KEY · VAPID_PRIVATE_KEY 를 넣으면 켜집니다.</p>'
+        : "") +
+      (p && !p.missing && !p.error && p.configured && p.publicKey
+        ? '<p class="cms-hint">VAPID 공개 키: <code>' + esc(String(p.publicKey).slice(0, 24)) + "…</code> · 구독 " + num(p.subscriptions || 0) + "개</p>"
+        : "");
   }
 
   function ntfPaintKpis() {
@@ -1303,6 +1366,7 @@
     if (name === "workpro") loadWorkPro();
     if (name === "notify") {
       loadNotifyAdmin();
+      if (NTF.loaded) ntfLoadFunctions();      /* v10.19 — 열 때마다 함수 연결 상태 새로 확인 */
       /* v10.17 — 접수 자동 일감 · 알림 문구 템플릿 · 외부 웹훅 */
       if (window.CRAFT_AUTOMATION) window.CRAFT_AUTOMATION.load();
       if (window.CRAFT_WEBHOOKS) window.CRAFT_WEBHOOKS.load();

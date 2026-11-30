@@ -1449,19 +1449,24 @@
   /* 일별 번다운 — SVG (남은 일감 선 + 그날 완료 막대) */
   function burndownSvg(series) {
     var rows = (series || []).filter(function (x) { return x && x.d; });
-    if (rows.length < 2) return "";
+    if (!rows.length) return "";
     var W = 720, H = 200, padL = 34, padR = 12, padT = 14, padB = 26;
     var maxV = 1;
     rows.forEach(function (x) {
       maxV = Math.max(maxV, Number(x.open_count || 0), Number(x.created || 0), Number(x.completed || 0));
     });
     var n = rows.length;
-    var x = function (i) { return padL + (i * (W - padL - padR)) / Math.max(1, n - 1); };
+    /* v10.19 — 기간이 하루(월요일 주간·월초)면 점이 하나뿐이라 그래프가 비었습니다.
+       한 점도 가운데 점·막대·날짜로 그려, 월말·월초에도 추이가 보이게 합니다. */
+    var single = n === 1;
+    var x = function (i) {
+      return single ? padL + (W - padL - padR) / 2 : padL + (i * (W - padL - padR)) / Math.max(1, n - 1);
+    };
     var y = function (v) { return H - padB - (Number(v || 0) * (H - padT - padB)) / maxV; };
     var line = rows.map(function (r2, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(r2.open_count).toFixed(1); }).join(" ");
     var area = line + " L" + x(n - 1).toFixed(1) + " " + (H - padB) + " L" + x(0).toFixed(1) + " " + (H - padB) + " Z";
     var bars = rows.map(function (r2, i) {
-      var bw = Math.max(2, ((W - padL - padR) / Math.max(1, n - 1)) * 0.34);
+      var bw = single ? 24 : Math.max(2, ((W - padL - padR) / (n - 1)) * 0.34);
       return '<rect class="wp-bd-done" x="' + (x(i) - bw / 2).toFixed(1) + '" y="' + y(r2.completed).toFixed(1) +
         '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, H - padB - y(r2.completed)).toFixed(1) + '" rx="1"></rect>';
     }).join("");
@@ -1476,9 +1481,11 @@
         '<text class="wp-bd-axis" x="' + (padL - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end">' + num(v) + "</text>";
     }).join("");
     var first = rows[0], last = rows[n - 1];
-    var labels = '<text class="wp-bd-axis" x="' + padL + '" y="' + (H - 8) + '">' + esc(fmtDate(first.d).slice(5)) + "</text>" +
-      '<text class="wp-bd-axis" x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end">' + esc(fmtDate(last.d).slice(5)) + "</text>";
-    return '<svg class="wp-burndown" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' +
+    var labels = single
+      ? '<text class="wp-bd-axis" x="' + x(0).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(fmtDate(first.d)) + "</text>"
+      : '<text class="wp-bd-axis" x="' + padL + '" y="' + (H - 8) + '">' + esc(fmtDate(first.d).slice(5)) + "</text>" +
+        '<text class="wp-bd-axis" x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end">' + esc(fmtDate(last.d).slice(5)) + "</text>";
+    return '<svg class="wp-burndown" viewBox="0 0 ' + W + " " + H + '" role="img" data-points="' + n + '" aria-label="' +
       esc("일별 남은 일감 번다운") + '" preserveAspectRatio="xMidYMid meet">' +
       grid + bars +
       '<path class="wp-bd-area" d="' + area + '"></path>' +

@@ -1,5 +1,5 @@
 /* ============================================================================
-   SBPress v10.0 · Service Worker (PWA)
+   SBPress v10.19 · Service Worker (PWA + 웹 푸시)
    ----------------------------------------------------------------------------
    · 정적 자산(CSS·JS·아이콘·폰트)  → 캐시 우선 (버전 키가 바뀌면 새로 받습니다)
    · 문서·콘텐츠(/, #/…, post/<slug>/) → 네트워크 우선 + 캐시 폴백 (오프라인이면 캐시)
@@ -9,7 +9,7 @@
    ============================================================================ */
 "use strict";
 
-var VERSION = "v10.18.2";
+var VERSION = "v10.19";
 var CORE = "sbpress-core-" + VERSION;
 var ASSETS = "sbpress-assets-" + VERSION;
 var CONTENT = "sbpress-content-" + VERSION;
@@ -131,6 +131,50 @@ self.addEventListener("fetch", function (event) {
   if (path === "/" || path === "/index.html") { event.respondWith(networkFirst(req, CORE)); return; }
   if (ASSET_RE.test(path)) { event.respondWith(cacheFirst(req)); return; }
   event.respondWith(networkFirst(req, CONTENT));
+});
+
+/* ---------------- 웹 푸시 (v10.19) --------------
+   Edge Function push-send 가 보낸 {title, body, url, tag} 를 그대로 띄웁니다.
+   누르면 열려 있는 탭을 그 주소로 옮기거나, 없으면 새 창으로 엽니다. */
+self.addEventListener("push", function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {
+    try { data = { body: event.data ? event.data.text() : "" }; } catch (e2) { data = {}; }
+  }
+  var title = data.title || "SBPress 알림";
+  var opts = {
+    body: data.body || "",
+    tag: data.tag || "sbpress-push",
+    icon: "/assets/icon-192.png",
+    badge: "/assets/icon-192.png",
+    data: { url: data.url || "#/" }
+  };
+  event.waitUntil(self.registration.showNotification(title, opts));
+});
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || "#/";
+  event.waitUntil((async function () {
+    var target;
+    try {
+      target = new URL(String(url).charAt(0) === "#" ? "/" + url : String(url), self.location.origin);
+    } catch (e) {
+      target = new URL("/", self.location.origin);
+    }
+    var list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (String(c.url || "").indexOf(self.location.origin) === 0) {
+        try {
+          await c.focus();
+          if (c.navigate) await c.navigate(target.href);
+          return;
+        } catch (e) { /* 다음 탭을 시도합니다 */ }
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target.href);
+  })());
 });
 
 self.addEventListener("message", function (event) {

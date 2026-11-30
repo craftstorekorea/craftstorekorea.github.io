@@ -926,6 +926,9 @@
         <div class="cms-group-head"><h2>메일 시크릿 · 발송 상태</h2><span class="panel-tag" id="ntf-secret-state">확인 중</span></div>
         <p class="cms-hint" id="ntf-secret-hint">메일은 Edge Function notify 가 보냅니다. 시크릿이 없으면 큐는 skipped(no_secret) 로 안전하게 남고, 인앱 알림은 그대로 동작합니다.</p>
         <div class="ntf-secret" id="ntf-secret-list"></div>
+        <h3 class="ntf-subhead">서버 함수 연결</h3>
+        <p class="cms-hint">웹훅 발송(webhook-dispatch)과 브라우저 푸시(push-send)가 배포돼 응답하는지 바로 확인합니다. 미배포·키 없음이면 아래에 그대로 적힙니다.</p>
+        <div class="ntf-secret" id="ntf-fn-list"><div class="ntf-secret-row"><b>확인 중</b></div></div>
         <div class="cms-toolbar">
           <button type="button" class="btn btn-primary btn-sm" id="ntf-send-now">지금 큐 발송</button>
           <button type="button" class="btn btn-ghost btn-sm" id="ntf-requeue">실패·건너뜀 다시 큐에 넣기</button>

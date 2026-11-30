@@ -1,8 +1,8 @@
 {
   "name": "SBPress",
   "kind": "core-manifest",
-  "version": "10.18.2",
-  "generatedAt": "2026-11-30T11:18:21+09:00",
+  "version": "10.19",
+  "generatedAt": "2026-11-30T11:30:26+09:00",
   "generator": "craftstore_site/sync_template.py --manifest",
   "engine": {
     "html": {
@@ -11,7 +11,7 @@
         "strategy": "structural"
       },
       "admin.html": {
-        "sha256": "d52c28bbcc72ad9d53c26773c0276d9a76da5d2ed01b515187cc772f3486f9cd",
+        "sha256": "a5d96547de08b11b7e8c9f681012b6e6ad4b89c62a9b215b6a3af7c4b25f4b57",
         "strategy": "structural"
       },
       "admin/index.html": {
@@ -29,15 +29,15 @@
     },
     "js": {
       "assets/app.js": {
-        "sha256": "6f0e3cabf33036dedc64cff72e7c123c3ec15f94efbc39a3c032c75658ce93d3",
+        "sha256": "bfe6c2ab59038faa34f48eef0969ec82014710e650f03b24bbf0ce24bce0a6b9",
         "strategy": "copy"
       },
       "assets/admin.js": {
-        "sha256": "b88d254856aa3b12f9f22f0ba7c95125b31ecfd2ea4f83c5cde7085a2517b912",
+        "sha256": "fcd41f7a7ce1074c4a450d35e9a92f09d2942387ed336395c2423885d989252c",
         "strategy": "copy"
       },
       "assets/admin-i18n.js": {
-        "sha256": "c6a1a84a5ee6e41bf0be49ead40794b679250d3ddc89f6990407a3cdfc801efc",
+        "sha256": "769b36684f6651299b6a0ce306d55894a7b9b3d1181bedb21b624ea71e952d2f",
         "strategy": "copy"
       },
       "assets/archive.js": {
@@ -73,7 +73,7 @@
         "strategy": "copy"
       },
       "assets/i18n.js": {
-        "sha256": "e34bae19d24862836d190cbdd193b6f5295ddfa7253de37ce6f3c1aa737afc86",
+        "sha256": "838a53ccdedbafffa33d7be09b05b3de071af1df7c42247efb0d58b2325f99bb",
         "strategy": "copy"
       },
       "assets/korea-paths.js": {
@@ -97,7 +97,7 @@
         "strategy": "copy"
       },
       "assets/tasks.js": {
-        "sha256": "82988eab7caba12c85af48da8f0a1f4fe7b793d5b00571cefe3a27f6074aac26",
+        "sha256": "d6f03d3b2e398f3381231b8e15ae3a6ba25e909d17b1117acca8f6143d6b46f9",
         "strategy": "copy"
       },
       "assets/approvals.js": {
@@ -105,11 +105,11 @@
         "strategy": "copy"
       },
       "assets/desk.js": {
-        "sha256": "a52c57959892a42eeea523363bee37f26050c4e30256a17a8a09eb3b8328f966",
+        "sha256": "aa8f6f0c435828c181c4a5337d2c43a3f3d138b0d2b9e2793d4233fa7e19d670",
         "strategy": "copy"
       },
       "assets/calendar.js": {
-        "sha256": "6dd315be93fc2e90a4c76ca19740a1476fe8f0c1d19a71cbbc68f7eb61d3815d",
+        "sha256": "a51d0a788949c6d8ff02c0478a761d625d1f608536de328739f241166a1fb139",
         "strategy": "copy"
       },
       "assets/drive.js": {
@@ -117,11 +117,15 @@
         "strategy": "copy"
       },
       "assets/notify.js": {
-        "sha256": "fb7a21dcd291db97c00a54c01be5dd86813e814ce4abfd3c3ce7a6134e0daaff",
+        "sha256": "21c7fc03e27e44683c5d44dfbc806ee2edcc03076e6a25a8c9c21cc7eec3dd9a",
         "strategy": "copy"
       },
       "assets/pwa.js": {
         "sha256": "b8a7d89c24e3068731e2f49be69f036783a223a82c4a91c378c7aa3d585954e8",
+        "strategy": "copy"
+      },
+      "assets/push.js": {
+        "sha256": "54d33f6c53d9df56a83ee07c9dc9db154172bd0ced3909d57d7640b9553e4357",
         "strategy": "copy"
       },
       "assets/reserve.js": {
@@ -145,7 +149,7 @@
         "strategy": "copy"
       },
       "sw.js": {
-        "sha256": "18ef02e3e3f4a61bab87c303994f5a535b7dea3fca868d0ba31234e9322179ef",
+        "sha256": "f6acebcc63630c679f3195b884293df991b5e30c24c43ad5122c5493b76822b6",
         "strategy": "copy"
       },
       "assets/plugins/admin-json-export.js": {
@@ -193,7 +197,7 @@
         "strategy": "copy"
       },
       "assets/work-pro.js": {
-        "sha256": "8cc61b0c2e35ff4c18afc78c772a17a4c6d29cde79b9c668619301dd1e780725",
+        "sha256": "e8af35ad2aaff26b341f27b164f3766b9a3a52549525b993e30ac2bb4fa43bef",
         "strategy": "copy"
       },
       "assets/automation.js": {
@@ -207,7 +211,7 @@
     },
     "css": {
       "assets/styles.css": {
-        "sha256": "4379987304645ecf10ab5bf41383b676bd3e81cd7c890863af0991cd84b6344a",
+        "sha256": "3ca3c31aeb993589edf2031a5d9cd2c69f0d75888a69e91f2b5684c258403311",
         "strategy": "copy"
       },
       "assets/admin.css": {
@@ -313,7 +317,7 @@
         "strategy": "copy"
       },
       "scripts/measure_traffic.py": {
-        "sha256": "d003afae1e24ebb3205c814a4237443b71c509641dad554158bfddc321b5f871",
+        "sha256": "4902536b71ca1f2dd8af1be92d0238288a2e61b55a8248865b12ce11f3a2f1fb",
         "strategy": "copy"
       },
       "scripts/clone_site.py": {

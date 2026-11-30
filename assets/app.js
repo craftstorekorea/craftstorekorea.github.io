@@ -1870,10 +1870,10 @@
      버튼은 [data-sbp-copy]·[data-sbp-share] 위임 리스너라, 스크립트가 늦게 와도 그 뒤 클릭부터 동작합니다. */
   var LAZY_ROUTES = {
     tasks: ["assets/tasks.js", "assets/drive.js"],
-    desk: ["assets/desk.js"],
+    desk: ["assets/desk.js", "assets/push.js"],
     calendar: ["assets/calendar.js"],
     approvals: ["assets/approvals.js", "assets/drive.js"],
-    mypage: ["assets/mypage.js"],
+    mypage: ["assets/mypage.js", "assets/push.js"],
     archive: ["assets/archive.js"],
     map: ["assets/korea-paths.js"],
     page: ["assets/hunmin.js", "assets/korea-paths.js"],

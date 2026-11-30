@@ -252,6 +252,12 @@
               state.list = state.list.slice(0, 30);
               state.unread += payload.new.is_read ? 0 : 1;
               paintBadge(); paintDrawer();
+              /* v10.19 — 다른 탭을 보고 있을 때는 브라우저 알림으로도 알립니다. */
+              try {
+                if (document.hidden && window.CRAFT_PUSH && window.CRAFT_PUSH.show && !payload.new.is_read) {
+                  window.CRAFT_PUSH.show(payload.new.title, payload.new.body, payload.new.link);
+                }
+              } catch (e) { /* 인앱 배지로 충분합니다 */ }
             } else { refresh(); }
           })
         .subscribe();
@@ -296,6 +302,10 @@
     if (!host) return;
     var u = user();
     if (!u) return;
+    /* v10.19 — 수신 설정 아래에 브라우저 알림 카드(#push-card)를 붙입니다. */
+    if (window.CRAFT_PUSH && window.CRAFT_PUSH.mount) {
+      try { window.CRAFT_PUSH.mount(); } catch (e) { /* 부가 기능 */ }
+    }
 
     function setMsg(text, ok) {
       var el = $("#npref-msg");

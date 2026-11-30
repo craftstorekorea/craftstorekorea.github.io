@@ -1502,10 +1502,14 @@
       '<h3 class="rm-h3">' + esc(rmI("comments")) + "</h3>" +
       (cms.length ? '<ul class="rm-comments">' + cms.map(function (c) {
         return "<li><b>" + esc(c.author_name || "") + "</b> <span>" + esc(String(c.created_at || "").slice(0, 16).replace("T", " ")) +
-          "</span><p>" + esc(c.body) + "</p></li>";
+          "</span><p>" + rmMentionHtml(c.body) + "</p></li>";
       }).join("") + "</ul>" : '<p class="rm-empty sm">' + esc(rmI("noComments")) + "</p>") +
-      (rmCanWrite() ? '<div class="rm-comment-add"><textarea id="rm-comment" rows="2" maxlength="4000" placeholder="' +
-        esc(rmI("commentPh")) + '"></textarea><button type="button" class="btn btn-primary btn-sm" id="rm-comment-add">' +
+      (rmCanWrite() ? '<div class="rm-comment-add">' +
+        '<textarea id="rm-comment" rows="3" maxlength="4000" placeholder="' +
+          esc(rmI("commentPh")) + '" aria-describedby="rm-mention-hint"></textarea>' +
+        '<p class="rm-mention-hint" id="rm-mention-hint">' + esc(rmI("mentionHint")) + "</p>" +
+        '<div class="rm-mention-pop" id="rm-mention-pop" role="listbox" hidden></div>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="rm-comment-add">' +
         esc(rmI("addComment")) + "</button></div>" : "");
 
     rmPaintDetailBind(it);
@@ -1565,11 +1569,184 @@
     if (cm) cm.addEventListener("click", function () {
       var t = ($("#rm-comment").value || "").trim();
       if (!t) { $("#rm-comment").focus(); return; }
+      var ids = rmMentionIds(t);
+      cm.disabled = true;
       request("issue_comments", { method: "POST", prefer: "return=representation",
         body: { issue_id: it.id, author_id: rmMe(), author_name: rmActorName(), body: t } }).then(function (r) {
-        if (!r.ok) { rmMsg(rmErr(r), "err"); return; }
-        rmOpenIssue(it.id);
-      });
+        if (!r.ok) { cm.disabled = false; rmMsg(rmErr(r), "err"); return; }
+        var row = (Array.isArray(r.data) ? r.data[0] : r.data) || {};
+        return rmNotifyMentions(it, row.id, ids).then(function (n) {
+          cm.disabled = false;
+          rmOpenIssue(it.id);
+          if (n) rmMsg(I("rm.mentionSent", { n: n }), "ok");
+        });
+      }).catch(function () { cm.disabled = false; });
+    });
+    rmBindMention();
+  }
+
+  /* ===== v10.19 — 댓글 @멘션 =====
+     @ 를 치면 프로젝트 멤버 → 전체 회원 순서로 자동완성이 뜹니다. 고른 사람은
+     mentions(이름 → id)에 남기고, 저장 뒤 RPC issue_comment_mention_notify 로
+     인앱 알림을 넣습니다(본인·중복은 서버가 거릅니다). */
+  var RM_MENTIONS = {};
+  var RM_MPOP = { open: false, items: [], sel: 0, start: -1, caret: -1 };
+
+  function rmMentionCandidates() {
+    var out = [], seen = {};
+    function push(id, name, where) {
+      if (!id || !name) return;
+      var key = String(id);
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push({ id: String(id), name: String(name), where: where });
+    }
+    (RM.members || []).forEach(function (m) {
+      if (!RM.project || m.project_id !== RM.project) return;
+      push(m.user_id, rmName(m.user_id), "member");
+    });
+    (RM.people || []).forEach(function (p) { push(p.id, p.name, "all"); });
+    return out;
+  }
+
+  function rmMentionToken(el) {
+    var caret = el.selectionStart == null ? String(el.value || "").length : el.selectionStart;
+    var before = String(el.value || "").slice(0, caret);
+    var m = /(^|[\s(\[,>"'])(@[^\s@]{0,24})$/.exec(before);
+    if (!m) return null;
+    return { start: caret - m[2].length, caret: caret, q: m[2].slice(1) };
+  }
+
+  function rmMentionClose() {
+    var pop = $("#rm-mention-pop");
+    if (pop) { pop.hidden = true; pop.innerHTML = ""; }
+    RM_MPOP.open = false;
+  }
+
+  function rmMentionPaint(pop) {
+    pop.innerHTML = RM_MPOP.items.length
+      ? RM_MPOP.items.map(function (c, i) {
+          return '<button type="button" class="rm-mention-item' + (i === RM_MPOP.sel ? " is-sel" : "") +
+            '" role="option" aria-selected="' + (i === RM_MPOP.sel ? "true" : "false") +
+            '" data-mi="' + i + '"><b>@' + esc(c.name) + '</b><em>' +
+            esc(c.where === "member" ? rmI("gMember") : rmI("gAll")) + "</em></button>";
+        }).join("")
+      : '<p class="rm-mention-none">' + esc(rmI("mentionNone")) + "</p>";
+  }
+
+  function rmMentionPick(el, c) {
+    var v = String(el.value || "");
+    var token = { start: RM_MPOP.start, caret: RM_MPOP.caret };
+    var head = v.slice(0, token.start);
+    var tail = v.slice(token.caret);
+    var insert = "@" + c.name + " ";
+    el.value = head + insert + tail;
+    var pos = (head + insert).length;
+    try { el.setSelectionRange(pos, pos); } catch (e) { /* noop */ }
+    RM_MENTIONS[c.name] = c.id;
+    rmMentionClose();
+    el.focus();
+  }
+
+  function rmBindMention() {
+    var el = $("#rm-comment");
+    var pop = $("#rm-mention-pop");
+    if (!el || !pop) return;
+    RM_MENTIONS = {};
+
+    function update() {
+      var t = rmMentionToken(el);
+      if (!t) { rmMentionClose(); return; }
+      var q = t.q.toLowerCase();
+      var cands = rmMentionCandidates().filter(function (c) {
+        if (!q) return true;
+        return c.name.toLowerCase().indexOf(q) >= 0;
+      }).slice(0, 6);
+      RM_MPOP.start = t.start;
+      RM_MPOP.caret = t.caret;
+      RM_MPOP.items = cands;
+      RM_MPOP.sel = 0;
+      RM_MPOP.open = true;
+      rmMentionPaint(pop);
+      pop.hidden = false;
+    }
+
+    el.addEventListener("input", update);
+    el.addEventListener("click", update);
+    el.addEventListener("blur", function () { setTimeout(rmMentionClose, 160); });
+    el.addEventListener("keydown", function (e) {
+      if (!RM_MPOP.open) {
+        if (e.key === "Escape") rmMentionClose();
+        return;
+      }
+      var n = RM_MPOP.items.length;
+      if (e.key === "ArrowDown" && n) {
+        e.preventDefault();
+        RM_MPOP.sel = (RM_MPOP.sel + 1) % n;
+        rmMentionPaint(pop);
+      } else if (e.key === "ArrowUp" && n) {
+        e.preventDefault();
+        RM_MPOP.sel = (RM_MPOP.sel - 1 + n) % n;
+        rmMentionPaint(pop);
+      } else if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+        if (n) { e.preventDefault(); rmMentionPick(el, RM_MPOP.items[RM_MPOP.sel]); }
+        else if (e.key === "Enter") rmMentionClose();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        rmMentionClose();
+      }
+    });
+    pop.addEventListener("mousedown", function (e) {
+      var b = e.target.closest && e.target.closest("[data-mi]");
+      if (!b) return;
+      e.preventDefault();
+      var c = RM_MPOP.items[Number(b.getAttribute("data-mi"))];
+      if (c) rmMentionPick(el, c);
+    });
+  }
+
+  /* 본문에서 @이름을 찾아 회원 id 로 바꿉니다(고른 사람 우선, 같은 이름은 첫 회원). */
+  function rmMentionIds(body) {
+    var text = String(body || ""), ids = [], seen = {};
+    var cands = rmMentionCandidates();
+    var re = /@([^\s@,.;:!?()\[\]{}"']+)/g, m;
+    while ((m = re.exec(text))) {
+      var name = m[1];
+      var id = RM_MENTIONS[name];
+      if (!id) {
+        for (var i = 0; i < cands.length; i++) {
+          if (cands[i].name === name) { id = cands[i].id; break; }
+        }
+      }
+      if (!id || id === rmMe() || seen[id]) continue;
+      seen[id] = 1;
+      ids.push(id);
+    }
+    return ids;
+  }
+
+  function rmNotifyMentions(it, commentId, ids) {
+    ids = ids || [];
+    var jobs = [];
+    if (ids.length) {
+      jobs.push(rpc("issue_comment_mention_notify", {
+        p_issue_id: it.id, p_comment_id: commentId || null, p_user_ids: ids
+      }).catch(function () { return null; }));
+    }
+    jobs.push(Promise.resolve(ids.length));
+    return Promise.all(jobs).then(function (out) {
+      var n = Number((out && out[0] && out[0].data) || 0) || 0;
+      if (window.CRAFT_PUSH && window.CRAFT_PUSH.drain) {
+        try { window.CRAFT_PUSH.drain(); } catch (e) { /* 알림은 인앱으로 남습니다 */ }
+      }
+      return n;
+    });
+  }
+
+  /* 댓글 본문의 @이름을 강조해 보여 줍니다(이스케이프 뒤 안전하게). */
+  function rmMentionHtml(body) {
+    return esc(body).replace(/@([^\s@,.;:!?()\[\]{}"'&lt;]+)/g, function (all, name) {
+      return '<mark class="rm-mention">@' + name + "</mark>";
     });
   }
   function rmPaintDetailBind(it) {

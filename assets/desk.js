@@ -454,6 +454,9 @@
     paintGate();
     if (!signedIn()) return;
     build();
+    if (window.CRAFT_PUSH && window.CRAFT_PUSH.mount) {
+      try { window.CRAFT_PUSH.mount(); } catch (e) { /* 알림 카드는 부가 기능 */ }
+    }
     load(false);
   }
 

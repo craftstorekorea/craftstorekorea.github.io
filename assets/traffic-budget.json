@@ -1,6 +1,6 @@
 {
-  "version": "10.18.2",
-  "generatedAt": "2026-11-30T11:07:20+09:00",
+  "version": "10.19",
+  "generatedAt": "2026-11-30T11:30:32+09:00",
   "limits": {
     "budgetBytes": 307200,
     "budgetLabel": "300 KB",
@@ -10,7 +10,7 @@
   },
   "after": {
     "index": "index.html",
-    "totalBytes": 268535,
+    "totalBytes": 270433,
     "resources": [
       {
         "kind": "html",
@@ -22,8 +22,8 @@
       {
         "kind": "css",
         "path": "assets/styles.css",
-        "rawBytes": 161307,
-        "bytes": 32568,
+        "rawBytes": 162838,
+        "bytes": 32855,
         "counted": true
       },
       {
@@ -64,8 +64,8 @@
       {
         "kind": "js",
         "path": "assets/i18n.js",
-        "rawBytes": 83604,
-        "bytes": 23284,
+        "rawBytes": 89905,
+        "bytes": 24889,
         "counted": true
       },
       {
@@ -99,8 +99,8 @@
       {
         "kind": "js",
         "path": "assets/app.js",
-        "rawBytes": 96904,
-        "bytes": 26746,
+        "rawBytes": 96940,
+        "bytes": 26752,
         "counted": true
       },
       {
@@ -324,21 +324,21 @@
       }
     ]
   },
-  "reductionPercent": 27.3,
+  "reductionPercent": 26.7,
   "monthly": {
     "pvPerMonth": 30000,
     "assumedFirstLoads": 1.0,
     "extraPageViews": 2.5,
     "extraPageBytes": 30720,
-    "bytesPerMonth": 10360050000.0,
-    "gbPerMonth": 9.65,
-    "percentOfCap": 9.65,
+    "bytesPerMonth": 10416990000.0,
+    "gbPerMonth": 9.7,
+    "percentOfCap": 9.7,
     "roomGbPerMonth": 100.0
   },
   "gate": {
     "ok": true,
     "budgetBytes": 307200,
-    "usedPercent": 87.4
+    "usedPercent": 88.0
   },
   "note": "텍스트는 gzip -9(= GitHub Pages 전송량), 이미지·폰트는 원본 크기. 첫 방문 1회 기준."
 }

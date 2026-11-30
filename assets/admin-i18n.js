@@ -1758,6 +1758,13 @@
   "대기 메일을 정리하지 못했습니다: ": "Could not clear the waiting mail: ",
   "대기 중인 메일이 없습니다. 큐가 이미 비어 있습니다.": "No mail is waiting; the queue is already empty.",
   "정리 요청이 실패했습니다: ": "Clear request failed: ",
+  "서버 함수 연결": "Server functions",
+  "웹훅 발송(webhook-dispatch)과 브라우저 푸시(push-send)가 배포돼 응답하는지 바로 확인합니다. 미배포·키 없음이면 아래에 그대로 적힙니다.": "Checks whether webhook delivery (webhook-dispatch) and browser push (push-send) are deployed and answering. Deploy or key gaps are listed below as they are.",
+  "웹훅 발송(슬랙·디스코드·시트)": "Webhook delivery (Slack · Discord · sheets)",
+  "브라우저 웹 푸시 발송": "Browser web push delivery",
+  "미배포": "Not deployed",
+  "연결됨 · VAPID 키 없음(안전 대체)": "Connected · no VAPID key (safe fallback)",
+  "연결됨 · 전송 라이브러리 없음": "Connected · delivery library missing",
   "운영 안전망 · 헬스": "Safety net · health",
   "매일 08:30(KST) 자동 배치가 DB 에 요청을 보내 Supabase Free 플랜의 7일 무활동 일시정지를 막습니다. 최근 활동이 7일에 가까우면 여기서 알려 드립니다.": "The daily 08:30 KST job sends a request to the database so the Supabase Free plan never pauses after 7 idle days. This card warns you when activity gets close to that limit.",
   "최근 자동 배치": "Last daily job",
@@ -2750,6 +2757,18 @@
     "\\1 d"
   ],
   [
+    "^연결됨 · 활성 웹훅 (\\d+) · 대기 (\\d+)$",
+    "Connected · \\1 active webhooks · \\2 waiting"
+  ],
+  [
+    "^연결됨 · 구독 (\\d+) · 대기 (\\d+)$",
+    "Connected · \\1 subscriptions · \\2 waiting"
+  ],
+  [
+    "^확인 불가\\((.*)\\)$",
+    "Unavailable (\\1)"
+  ],
+  [
     "^(\\d[\\d,]*)건의 대기 메일을 건너뜀으로 정리했습니다\\. 인앱 알림은 그대로 남아 있습니다\\.$",
     "\\1 waiting messages marked as skipped. In-app notifications stay as they are."
   ],
@@ -2898,8 +2917,10 @@
     ATTRS.forEach(function (a) {
       if (!el.hasAttribute || !el.hasAttribute(a)) return;
       var cur = el.getAttribute(a) || "";
-      if (!hasKo(cur)) return;
       if (toEn) {
+        /* v10.19 — hasKo 검사는 영어로 바꿀 때만 합니다. 예전에는 KO 로 돌아올 때도
+           먼저 검사해, 이미 영어가 된 aria-label·title·placeholder 가 복원되지 않았습니다. */
+        if (!hasKo(cur)) return;
         var next = translate(cur);
         if (next !== cur) {
           if (store[a] == null) store[a] = cur;
