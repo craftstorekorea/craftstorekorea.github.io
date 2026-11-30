@@ -114,8 +114,8 @@
   }
 
   var STATUS = {
-    new: "신규", in_progress: "진행중", resolved: "해결", feedback: "피드백",
-    closed: "완료", hold: "보류", draft: "임시저장", pending: "결재중",
+    new: "신규", in_progress: "진행 중", resolved: "해결", feedback: "피드백",
+    closed: "완료", hold: "보류", draft: "임시저장", pending: "결재 중",
     approved: "승인", rejected: "반려", canceled: "회수"
   };
   var DEADLINE = {
@@ -262,13 +262,13 @@
         '<div>' +
           '<p class="wp-eyebrow">업무 · 결재 고도화</p>' +
           '<h1>업무 · 결재 Pro</h1>' +
-          '<p class="wp-sub">조직도와 업무 분장, 반복 업무, 템플릿과 체크리스트, 조건부 결재선과 일괄 결재, 결재–업무 자동 연동, 주간·월간 리포트를 한 화면에서 다룹니다.</p>' +
+          '<p class="wp-sub">조직도와 업무 분장, 반복 업무, 템플릿과 체크리스트, 조건부 결재선과 일괄 결재, 결재 – 업무 자동 연동, 주간·월간 리포트를 한 화면에서 다룹니다.</p>' +
         "</div>" +
         '<div class="wp-hero-side">' +
           '<button type="button" class="btn btn-ghost btn-sm" id="wp-reload">새로고침</button>' +
         "</div>" +
       "</div>" +
-      '<p class="cms-hint wp-note">public.org_roles · task_templates · issue_checklist · approval_line_rules — 관리자만 읽고 씁니다(RLS). 결재–업무 연동 기록은 audit_logs 에 남습니다.</p>' +
+      '<p class="cms-hint wp-note">public.org_roles · task_templates · issue_checklist · approval_line_rules — 관리자만 읽고 씁니다(RLS). 결재 – 업무 연동 기록은 audit_logs 에 남습니다.</p>' +
       '<p class="cms-hint wp-missing" id="wp-missing" hidden>고도화 표가 아직 없습니다. <code>supabase/22_v101_work_approval_pro.sql</code> 을 SQL Editor 에서 실행하면 이 화면이 켜집니다.</p>' +
       '<p class="cms-toast wp-msg" id="wp-msg" role="status" aria-live="polite" hidden></p>' +
       '<div class="wp-nav" id="wp-nav" role="tablist">' +

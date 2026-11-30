@@ -1,8 +1,8 @@
 {
   "name": "SBPress",
   "kind": "core-manifest",
-  "version": "10.18.1",
-  "generatedAt": "2026-11-28T23:33:45+09:00",
+  "version": "10.18.2",
+  "generatedAt": "2026-11-30T11:18:21+09:00",
   "generator": "craftstore_site/sync_template.py --manifest",
   "engine": {
     "html": {
@@ -11,7 +11,7 @@
         "strategy": "structural"
       },
       "admin.html": {
-        "sha256": "9b75334271dd734b7735645bbb7368d82f776511e424b493ee59bdb05a0784e2",
+        "sha256": "d52c28bbcc72ad9d53c26773c0276d9a76da5d2ed01b515187cc772f3486f9cd",
         "strategy": "structural"
       },
       "admin/index.html": {
@@ -33,11 +33,11 @@
         "strategy": "copy"
       },
       "assets/admin.js": {
-        "sha256": "bd21797b79d0e19d1157982481a18b49b50c2c9123e5754faf0f7b1b7562abae",
+        "sha256": "b88d254856aa3b12f9f22f0ba7c95125b31ecfd2ea4f83c5cde7085a2517b912",
         "strategy": "copy"
       },
       "assets/admin-i18n.js": {
-        "sha256": "4a8d4cdad629cd2a3f3a0b6e41eee21be108687203ee7d9dedf7565f873969fc",
+        "sha256": "c6a1a84a5ee6e41bf0be49ead40794b679250d3ddc89f6990407a3cdfc801efc",
         "strategy": "copy"
       },
       "assets/archive.js": {
@@ -73,7 +73,7 @@
         "strategy": "copy"
       },
       "assets/i18n.js": {
-        "sha256": "c3479b5cee47546141c00f3bd22cd554307b83ec9edd71d14616b798955ac2f5",
+        "sha256": "e34bae19d24862836d190cbdd193b6f5295ddfa7253de37ce6f3c1aa737afc86",
         "strategy": "copy"
       },
       "assets/korea-paths.js": {
@@ -141,11 +141,11 @@
         "strategy": "copy"
       },
       "assets/esign.js": {
-        "sha256": "555bcfa70cdc9e259317fdca3392a41757a0d57086b0b384302649b1c15a905d",
+        "sha256": "574965cc78336b36d41c0f1ada9a47092d698b3ac0d64f68f2a858af2deef282",
         "strategy": "copy"
       },
       "sw.js": {
-        "sha256": "b0ea546e36a9c2770d49f1db7479bc2f7e9622f637d5500faeb615465c9fe613",
+        "sha256": "18ef02e3e3f4a61bab87c303994f5a535b7dea3fca868d0ba31234e9322179ef",
         "strategy": "copy"
       },
       "assets/plugins/admin-json-export.js": {
@@ -173,7 +173,7 @@
         "strategy": "copy"
       },
       "assets/plugins/faq-accordion.js": {
-        "sha256": "f4eff7a24f9a1763d46cb4566d523c594d1b0c29b47d2c694247b63b4ea29317",
+        "sha256": "889052da9fdab8e33f381eaa9573603a5c262d163a22aafa1232c0f575b829d5",
         "strategy": "copy"
       },
       "assets/plugins/pro-analytics-pack.js": {
@@ -185,15 +185,15 @@
         "strategy": "copy"
       },
       "assets/market.js": {
-        "sha256": "74525b0bfe07b9c7dae198b61f62b6bbdfa5eec3d43b87f6d939c9febe9b7699",
+        "sha256": "edece614a2299a1699fd5efeb55aa54213f998314ef8ff224e9fc3444cd62cb2",
         "strategy": "copy"
       },
       "assets/studio.js": {
-        "sha256": "7c20bd1d8391571b2926db59e28068965f28a4b2001d44bd6c2c664c0d660b7a",
+        "sha256": "6fe25beee6bf82e2a63e3e1da81712c88fa62bfb27dd792ddad0e3376f242779",
         "strategy": "copy"
       },
       "assets/work-pro.js": {
-        "sha256": "2784ec8f2ec7739e30f92433d244ae8b4ef588c02fba77785441f70575993fb0",
+        "sha256": "8cc61b0c2e35ff4c18afc78c772a17a4c6d29cde79b9c668619301dd1e780725",
         "strategy": "copy"
       },
       "assets/automation.js": {
@@ -237,11 +237,11 @@
         "strategy": "copy"
       },
       "themes-market.json": {
-        "sha256": "b339e43ec280b110651165ab535aed7316808cb45c80d252f4ee6ba282b19faf",
+        "sha256": "b40e54e832a760a997af1957d97ad53979c7074efdff95ec7e5b3e67e3cb997a",
         "strategy": "copy"
       },
       "bundles-market.json": {
-        "sha256": "547237256d2a422bcb3183b748c4252ddfce6c60d6a5f1b2647c690a82879c0f",
+        "sha256": "3190edac5f7bad71a917b578351360c2bb48fa96e49d1fc8efe05bacaa812c74",
         "strategy": "copy"
       }
     },
@@ -313,7 +313,7 @@
         "strategy": "copy"
       },
       "scripts/measure_traffic.py": {
-        "sha256": "f957777953d03c0ae1cab77f6c905a7bdaf38298ae4ade3e7c685e38bd10d51a",
+        "sha256": "d003afae1e24ebb3205c814a4237443b71c509641dad554158bfddc321b5f871",
         "strategy": "copy"
       },
       "scripts/clone_site.py": {

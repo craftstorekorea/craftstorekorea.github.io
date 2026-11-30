@@ -1,6 +1,6 @@
 {
-  "version": "10.18.1",
-  "generatedAt": "2026-11-28T23:31:33+09:00",
+  "version": "10.18.2",
+  "generatedAt": "2026-11-30T11:07:20+09:00",
   "limits": {
     "budgetBytes": 307200,
     "budgetLabel": "300 KB",
@@ -10,7 +10,7 @@
   },
   "after": {
     "index": "index.html",
-    "totalBytes": 268536,
+    "totalBytes": 268535,
     "resources": [
       {
         "kind": "html",
@@ -64,8 +64,8 @@
       {
         "kind": "js",
         "path": "assets/i18n.js",
-        "rawBytes": 83588,
-        "bytes": 23285,
+        "rawBytes": 83604,
+        "bytes": 23284,
         "counted": true
       },
       {
@@ -330,7 +330,7 @@
     "assumedFirstLoads": 1.0,
     "extraPageViews": 2.5,
     "extraPageBytes": 30720,
-    "bytesPerMonth": 10360080000.0,
+    "bytesPerMonth": 10360050000.0,
     "gbPerMonth": 9.65,
     "percentOfCap": 9.65,
     "roomGbPerMonth": 100.0

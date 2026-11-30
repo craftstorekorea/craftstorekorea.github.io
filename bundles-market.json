@@ -130,7 +130,7 @@
       "name_en": "Non-profit & public interest pack",
       "industry": "nonprofit",
       "summary": "사업 소개와 후원 안내를 부드럽게 — 호박빛 테마, 인쇄용 스타일, 맨 위로 버튼·FAQ 블록.",
-      "summary_en": "Programme intro and giving guidance, softly — amber theme, print-friendly style, back-to-top and an FAQ block.",
+      "summary_en": "Program intro and giving guidance, softly — amber theme, print-friendly style, back-to-top and an FAQ block.",
       "version": "1.0.0",
       "theme_slug": "warm-amber",
       "plugin_slugs": ["print-friendly", "scroll-top", "faq-accordion"],

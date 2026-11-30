@@ -5037,7 +5037,7 @@
   }
 
   /* ---------- v10.1 업무 · 결재 Pro (assets/work-pro.js — 탭을 처음 열 때 지연 로딩) ----------
-     조직도·반복 업무·템플릿·조건부 결재선·결재–업무 연동·리포트는 work-pro.js 가 그리고,
+     조직도·반복 업무·템플릿·조건부 결재선·결재 – 업무 연동·리포트는 work-pro.js 가 그리고,
      스타일(work-pro.css)도 그 파일이 처음 한 번만 받습니다(첫 화면 300KB 예산). */
   var workProPromise = null;
 
@@ -5075,7 +5075,7 @@
       if (pErr || iErr) {
         var why = (iErr || pErr).message || "";
         body.innerHTML = '<tr class="empty-row"><td colspan="8">불러오지 못했습니다: ' + esc(why) +
-          ' — 업무관리 표(16_v41_approvals_redmine.sql)를 먼저 실행해 주세요.</td></tr>';
+          ' — 업무 관리 표(16_v41_approvals_redmine.sql)를 먼저 실행해 주세요.</td></tr>';
         loadLegacyTasks();
         return;
       }

@@ -35,7 +35,7 @@
     name_en: "FAQ accordion",
     version: "1.1.0",
     author: (window.SBP && window.SBP.brandName ? window.SBP.brandName() : "SBPress"),
-    description: "hunmin 블록으로 자주 묻는 질문 아카디언을 페이지에 놓습니다.",
+    description: "hunmin 블록으로 자주 묻는 질문 아코디언을 페이지에 놓습니다.",
     settings: { accent_color: "", show_numbers: true },
     manifest: { v: 1, hooks: ["block", "settings", "css"],
       permissions: ["ui:block", "read:block-data", "css:inject"] },
