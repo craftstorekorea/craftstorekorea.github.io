@@ -10,9 +10,11 @@
 "use strict";
 
 var VERSION = "v10.19";
+/* v10.19.1 — 같은 버전 안에서 자산을 고쳤을 때 캐시 키를 한 번 더 돌립니다. */
+var BUILD = "2";
 var CORE = "sbpress-core-" + VERSION;
-var ASSETS = "sbpress-assets-" + VERSION;
-var CONTENT = "sbpress-content-" + VERSION;
+var ASSETS = "sbpress-assets-" + VERSION + "-b" + BUILD;
+var CONTENT = "sbpress-content-" + VERSION + "-b" + BUILD;
 var SHELL = "/";
 
 /* 첫 화면에 쓰는 것만 미리 담습니다(HTML·CSS·첫 로드 JS·아이콘·매니페스트). */
