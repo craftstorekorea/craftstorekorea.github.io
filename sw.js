@@ -11,7 +11,7 @@
 
 var VERSION = "v10.19";
 /* v10.19.1 — 같은 버전 안에서 자산을 고쳤을 때 캐시 키를 한 번 더 돌립니다. */
-var BUILD = "2";
+var BUILD = "3";
 var CORE = "sbpress-core-" + VERSION;
 var ASSETS = "sbpress-assets-" + VERSION + "-b" + BUILD;
 var CONTENT = "sbpress-content-" + VERSION + "-b" + BUILD;

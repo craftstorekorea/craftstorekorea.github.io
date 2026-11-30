@@ -1705,22 +1705,26 @@
     });
   }
 
-  /* 본문에서 @이름을 찾아 회원 id 로 바꿉니다(고른 사람 우선, 같은 이름은 첫 회원). */
+  /* 본문에서 @이름을 찾아 회원 id 로 바꿉니다.
+     · 자동완성에서 고른 이름은 띄어쓰기가 있어도 그대로 찾습니다(RM_MENTIONS).
+     · 그 밖에 직접 친 @이름은 회원 이름과 정확히 같을 때만 인정합니다. */
   function rmMentionIds(body) {
     var text = String(body || ""), ids = [], seen = {};
     var cands = rmMentionCandidates();
+    function add(id) {
+      if (!id || id === rmMe() || seen[id]) return;
+      seen[id] = 1;
+      ids.push(id);
+    }
+    Object.keys(RM_MENTIONS).forEach(function (name) {
+      if (text.indexOf("@" + name) >= 0) add(RM_MENTIONS[name]);
+    });
     var re = /@([^\s@,.;:!?()\[\]{}"']+)/g, m;
     while ((m = re.exec(text))) {
       var name = m[1];
-      var id = RM_MENTIONS[name];
-      if (!id) {
-        for (var i = 0; i < cands.length; i++) {
-          if (cands[i].name === name) { id = cands[i].id; break; }
-        }
+      for (var i = 0; i < cands.length; i++) {
+        if (cands[i].name === name) { add(cands[i].id); break; }
       }
-      if (!id || id === rmMe() || seen[id]) continue;
-      seen[id] = 1;
-      ids.push(id);
     }
     return ids;
   }
