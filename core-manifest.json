@@ -1,8 +1,8 @@
 {
   "name": "SBPress",
   "kind": "core-manifest",
-  "version": "10.19",
-  "generatedAt": "2026-11-30T11:44:48+09:00",
+  "version": "10.20",
+  "generatedAt": "2026-12-01T19:04:02+09:00",
   "generator": "craftstore_site/sync_template.py --manifest",
   "engine": {
     "html": {
@@ -11,7 +11,7 @@
         "strategy": "structural"
       },
       "admin.html": {
-        "sha256": "a5d96547de08b11b7e8c9f681012b6e6ad4b89c62a9b215b6a3af7c4b25f4b57",
+        "sha256": "36bb634e9f4cb06808f89a7f03c5da503505c2a556740f22ea6d2f3fde1f1c76",
         "strategy": "structural"
       },
       "admin/index.html": {
@@ -33,11 +33,11 @@
         "strategy": "copy"
       },
       "assets/admin.js": {
-        "sha256": "1a7b1bf989c4b62259eb47e7f00f7b5c22da46dc1ba76bfa6f38a745c154bfa2",
+        "sha256": "8e5d820773c733a640ca724c41934273fd0164f48853cf6316a8feb94ac5d329",
         "strategy": "copy"
       },
       "assets/admin-i18n.js": {
-        "sha256": "769b36684f6651299b6a0ce306d55894a7b9b3d1181bedb21b624ea71e952d2f",
+        "sha256": "9089d285d59af56bb03864598e7c56c28e561e6710b745d8e06d1254e4a25b36",
         "strategy": "copy"
       },
       "assets/archive.js": {
@@ -73,7 +73,7 @@
         "strategy": "copy"
       },
       "assets/i18n.js": {
-        "sha256": "838a53ccdedbafffa33d7be09b05b3de071af1df7c42247efb0d58b2325f99bb",
+        "sha256": "91cfc29a1eea413cee019d0e43a7703a351d07b44753dc9db5f6bff53b47e5fa",
         "strategy": "copy"
       },
       "assets/korea-paths.js": {
@@ -97,15 +97,15 @@
         "strategy": "copy"
       },
       "assets/tasks.js": {
-        "sha256": "dc2f36ddcd5bc4c8d81d425fb6bb900b2abfe34c295c8b610716c85539fa8f16",
+        "sha256": "ed70a41f5d356b609064cba9e791a8e29b84b0a829027f36a1740a95cb6e0073",
         "strategy": "copy"
       },
       "assets/approvals.js": {
-        "sha256": "6383a00a9eae9bb9de96a175e74b441b2d9d7f281c52a195496a6b713813e6c3",
+        "sha256": "5bc91c15caf1e4348b8168415a900c497da4825a16dc37323efcb915b2831aa2",
         "strategy": "copy"
       },
       "assets/desk.js": {
-        "sha256": "aa8f6f0c435828c181c4a5337d2c43a3f3d138b0d2b9e2793d4233fa7e19d670",
+        "sha256": "c2f1cc6e34bec31587cee64a9728aa7dace5547aa9fbea68b5545c19f8f3a5b0",
         "strategy": "copy"
       },
       "assets/calendar.js": {
@@ -149,7 +149,7 @@
         "strategy": "copy"
       },
       "sw.js": {
-        "sha256": "55780c588a7a477d2f59f2914220349210a8eca02662947d23b8db09df8ee43c",
+        "sha256": "abc6cfc6d56c80297484b6faab4e59342f595a8fc54d3a2fe116ac48b88d069e",
         "strategy": "copy"
       },
       "assets/plugins/admin-json-export.js": {
@@ -211,11 +211,11 @@
     },
     "css": {
       "assets/styles.css": {
-        "sha256": "3ca3c31aeb993589edf2031a5d9cd2c69f0d75888a69e91f2b5684c258403311",
+        "sha256": "04d61f9d439d118ec10418971be92971ace5e7ba80117b860826693aea7f2759",
         "strategy": "copy"
       },
       "assets/admin.css": {
-        "sha256": "d1bd6b8e1ecf5c047177ebff583687c93a56ad272e513e5a3676ad5c8dfb98cb",
+        "sha256": "1426c601ab3a3badb3bf51afe9a2cca9e196b5ac20bee8094e93409501b6b12b",
         "strategy": "copy"
       },
       "assets/static-post.css": {
@@ -317,7 +317,7 @@
         "strategy": "copy"
       },
       "scripts/measure_traffic.py": {
-        "sha256": "4902536b71ca1f2dd8af1be92d0238288a2e61b55a8248865b12ce11f3a2f1fb",
+        "sha256": "b4c70a773d1def85c5498f9911f9ccb26686a6de503a96941c28cbd38904b29c",
         "strategy": "copy"
       },
       "scripts/clone_site.py": {
