@@ -315,6 +315,8 @@
   var AUDIT_ACT = { insert: "추가", update: "수정", delete: "삭제" };
   var AUDIT_TBL = { posts: "게시글", pages: "페이지", boards: "게시판", plugins: "플러그인",
                     admin_users: "관리자", site_contents: "사이트 문구" };
+  /* v10.20 — 기간·유형·대상 필터 */
+  var AUDIT_F = { range: "30", action: "", target: "" };
   var cspViolations = 0;
 
   /* 이 화면에서 실제로 일어난 CSP 위반을 셉니다(브라우저가 막을 때마다 +1). */
@@ -365,9 +367,9 @@
     renderSecurity();
     if (!sb || !body) return Promise.resolve();
     body.innerHTML = '<tr class="empty-row"><td colspan="5">불러오는 중…</td></tr>';
-    return sb.from("audit_logs")
-      .select("created_at,actor_email,action,target_table,target_id,detail")
-      .order("created_at", { ascending: false }).limit(20)
+    return auditQuery(sb.from("audit_logs")
+        .select("created_at,actor_email,action,target_table,target_id,detail"))
+      .order("created_at", { ascending: false }).limit(50)
       .then(function (r) {
         if (r.error) {
           body.innerHTML = '<tr class="empty-row"><td colspan="5">불러오지 못했습니다: ' + esc(r.error.message) + "</td></tr>";
@@ -382,10 +384,75 @@
       });
   }
 
+  /* v10.20 — 같은 필터를 목록·CSV 가 함께 씁니다. */
+  function auditQuery(q) {
+    var days = parseInt(AUDIT_F.range, 10);
+    if (days > 0) q = q.gte("created_at", isoCutoff(days));
+    if (AUDIT_F.action) q = q.eq("action", AUDIT_F.action);
+    if (AUDIT_F.target) q = q.eq("target_table", AUDIT_F.target);
+    return q;
+  }
+
+  function auditFilterLabel() {
+    var days = parseInt(AUDIT_F.range, 10);
+    var parts = [];
+    parts.push(days === 365 ? "최근 1년" : days > 0 ? "최근 " + days + "일" : "전체 기간");
+    if (AUDIT_F.action) parts.push(AUDIT_ACT[AUDIT_F.action] || AUDIT_F.action);
+    if (AUDIT_F.target) parts.push(AUDIT_TBL[AUDIT_F.target] || AUDIT_F.target);
+    return parts.join(" · ");
+  }
+
+  function paintAuditFilters() {
+    var st = $("#audit-f-state");
+    if (st) st.textContent = auditFilterLabel();
+  }
+
+  /* v10.20 — 걸린 조건 그대로 CSV 로 내려받기(최대 5000건). */
+  function auditCsvCell(v) {
+    var s = String(v == null ? "" : v).replace(/\r?\n/g, " ").replace(/"/g, '""');
+    return '"' + s + '"';
+  }
+  function exportAuditCsv() {
+    if (!sb) return;
+    var rows = [], page = 0, size = 1000;
+    cmsMsg("audit-msg", "CSV 로 내보낼 로그를 모으는 중…");
+    function step(from) {
+      if (page >= 5) return Promise.resolve(rows);
+      page++;
+      return auditQuery(sb.from("audit_logs").select("created_at,actor_email,action,target_table,target_id,detail"))
+        .order("created_at", { ascending: false }).range(from, from + size - 1)
+        .then(function (r) {
+          if (r.error) throw r.error;
+          (r.data || []).forEach(function (x) { rows.push(x); });
+          if ((r.data || []).length < size) return rows;
+          return step(from + size);
+        });
+    }
+    step(0).then(function () {
+      var head = ["시각", "관리자", "동작", "대상", "항목 ID", "변경 필드", "메모"];
+      var lines = [head.map(auditCsvCell).join(",")];
+      rows.forEach(function (a) {
+        var d = a.detail || {};
+        lines.push([fmtStamp(a.created_at), a.actor_email || "시스템", AUDIT_ACT[a.action] || a.action,
+                    AUDIT_TBL[a.target_table] || a.target_table, a.target_id || "",
+                    (d.changed || []).join(" "), d.label || ""].map(auditCsvCell).join(","));
+      });
+      var text = "\ufeff" + lines.join("\r\n");
+      var days = parseInt(AUDIT_F.range, 10);
+      downloadBlob("SBPress_감사로그_" + (days > 0 ? days + "일" : "전체") + "_" + todayKST() + ".csv",
+                   text, "text/csv;charset=utf-8");
+      cmsMsg("audit-msg", rows.length
+        ? ("감사 로그 " + rows.length + "건을 CSV 로 내려받았습니다(" + auditFilterLabel() + ").")
+        : "조건에 맞는 감사 로그가 없습니다.", rows.length ? "ok" : undefined);
+    }).catch(function (e) {
+      cmsMsg("audit-msg", "CSV 로 내보내지 못했습니다: " + ((e && e.message) || "알 수 없는 오류"), "err");
+    });
+  }
+
   function renderAudit(rows) {
     var body = $("#audit-table tbody");
     var tag = $("#audit-count");
-    if (tag) tag.textContent = rows.length ? "최근 " + rows.length + "건" : "기록 없음";
+    if (tag) tag.textContent = rows.length ? "최근 " + rows.length + "건 · " + auditFilterLabel() : "기록 없음";
     if (!body) return;
     if (!rows.length) {
       body.innerHTML = '<tr class="empty-row"><td colspan="5">아직 기록이 없습니다. 글·페이지·게시판·플러그인·관리자·사이트 문구를 바꾸면 여기에 남습니다.</td></tr>';
@@ -4376,6 +4443,19 @@
     /* --- 플러그인 · 마켓 --- */
     var auReload = $("#audit-reload");
     if (auReload) auReload.addEventListener("click", function () { CMS.auditLoaded = false; loadAudit(); });
+    /* v10.20 — 기간·유형·대상 필터 · CSV 내보내기 */
+    [["#audit-range", "range"], ["#audit-action", "action"], ["#audit-target", "target"]].forEach(function (pair) {
+      var el = $(pair[0]);
+      if (el) el.addEventListener("change", function () {
+        AUDIT_F[pair[1]] = el.value;
+        paintAuditFilters();
+        CMS.auditLoaded = false;
+        loadAudit();
+      });
+    });
+    var auCsv = $("#audit-export");
+    if (auCsv) auCsv.addEventListener("click", exportAuditCsv);
+    paintAuditFilters();
     ["drive", "social", "notify", "ai"].forEach(function (g) {
       var b = document.getElementById("set-" + g + "-save");
       if (b) b.addEventListener("click", function () { saveSettings(g); });

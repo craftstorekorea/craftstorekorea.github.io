@@ -701,6 +701,19 @@ tr.owner-row td{background:#FFFAF6}
 #audit-table td.audit-act{white-space:nowrap;font-weight:700}
 #audit-table td.audit-when{white-space:nowrap;color:var(--ink-3);font-size:.78rem}
 #audit-table td.audit-who{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+/* v10.20 — 감사 로그 기간·유형·대상 필터 · CSV */
+.audit-filters{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg-2)}
+.audit-f{display:flex;flex-direction:column;gap:3px}
+.audit-f>span{font-size:.7rem;font-weight:800;color:var(--ink-3);letter-spacing:.02em}
+.audit-f .admin-select{min-width:124px;height:34px;font-size:.8rem}
+#audit-f-state{margin-left:auto;font-size:.72rem;font-weight:700;color:var(--ink-3);white-space:nowrap}
+#audit-export{margin-left:4px}
+@media (max-width:720px){
+  .audit-f{flex:1 1 44%}
+  .audit-f .admin-select{width:100%;min-width:0}
+  #audit-f-state{margin-left:0;order:5}
+  #audit-export{width:100%}
+}
 .cms-sec-note{margin:6px 0 12px;padding:12px 14px;border:1px solid #E7C4AE;background:#FFF6F1;border-radius:var(--r-s);font-size:.8rem;line-height:1.7;color:#5B4433}
 .cms-sec-note b{color:#A8542F}
 .cms-sec-note code{font-family:ui-monospace,Menlo,monospace;background:#fff;border:1px solid #EEDCCF;border-radius:5px;padding:1px 5px;font-size:.94em}

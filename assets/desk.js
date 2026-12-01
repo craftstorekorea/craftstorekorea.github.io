@@ -98,8 +98,10 @@
   /* ---------------- 상태 ---------------- */
   var D = {
     built: false, loading: false, missing: false, error: "",
-    me: null, issues: [], projects: {}, approvals: [], loaded: false
+    me: null, issues: [], projects: {}, approvals: [], loaded: false,
+    f: { q: "", prio: "", due: "" }
   };
+  var DESK_PRIOS = ["urgent", "high", "normal", "low"];
 
   function myGradeOK() {
     return signedIn();
@@ -127,6 +129,24 @@
             '<span class="desk-tag" id="desk-issues-count"></span>' +
             '<a class="desk-more" href="#/tasks">' + esc(I("desk.toTasks")) + " ›</a>" +
           "</div>" +
+          '<div class="desk-filters" id="desk-filters">' +
+            '<label class="search desk-fq"><svg width="14" height="14" aria-hidden="true"><use href="#i-search"/></svg>' +
+              '<input type="search" id="desk-q" placeholder="' + esc(I("desk.filter.q")) + '" aria-label="' + esc(I("desk.filter.q")) + '" autocomplete="off"></label>' +
+            '<select id="desk-f-prio" class="desk-fsel" aria-label="' + esc(I("desk.filter.prio")) + '">' +
+              '<option value="">' + esc(I("desk.filter.prioAll")) + "</option>" +
+              DESK_PRIOS.map(function (p) {
+                return '<option value="' + p + '">' + esc(I("rm.prio." + p)) + "</option>";
+              }).join("") +
+            "</select>" +
+            '<select id="desk-f-due" class="desk-fsel" aria-label="' + esc(I("desk.filter.due")) + '">' +
+              '<option value="">' + esc(I("desk.filter.dueAll")) + "</option>" +
+              '<option value="late">' + esc(I("desk.filter.dueLate")) + "</option>" +
+              '<option value="today">' + esc(I("desk.filter.dueToday")) + "</option>" +
+              '<option value="week">' + esc(I("desk.filter.dueWeek")) + "</option>" +
+              '<option value="none">' + esc(I("desk.filter.dueNone")) + "</option>" +
+            "</select>" +
+            '<button type="button" class="desk-fclear" id="desk-f-clear" hidden>' + esc(I("desk.filter.clear")) + "</button>" +
+          "</div>" +
           '<div id="desk-issues"></div>' +
         "</section>" +
         '<div class="desk-side">' +
@@ -147,6 +167,7 @@
           "</section>" +
         "</div>" +
       "</div>";
+    bindDeskFilters();
   }
 
   /* ---------------- 게이트 ---------------- */
@@ -317,6 +338,43 @@
       }).join("") + "</select>";
   }
 
+  /* v10.20 — 키워드·우선순위·기한 빠른 필터 */
+  function deskFiltered(list) {
+    var q = String(D.f.q || "").trim().toLowerCase();
+    var today = todayKST();
+    var weekEnd = addDays(today, 7 - dowOf(today) % 7);
+    return list.filter(function (it) {
+      if (D.f.prio && (it.priority || "normal") !== D.f.prio) return false;
+      var due = ymd(it.due_on);
+      if (D.f.due === "late" && !(due && due < today)) return false;
+      if (D.f.due === "today" && due !== today) return false;
+      if (D.f.due === "week" && !(due && due >= today && due <= weekEnd)) return false;
+      if (D.f.due === "none" && due) return false;
+      if (q) {
+        var p = D.projects[it.project_id];
+        var hay = ["#" + (it.issue_no || ""), it.subject || "", I("rm.st." + (it.status || "new")),
+                   I("rm.prio." + (it.priority || "normal")), p ? (p.key || "") + " " + (p.name || "") : ""]
+          .join(" ").toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function bindDeskFilters() {
+    var q = $("#desk-q"), pr = $("#desk-f-prio"), du = $("#desk-f-due"), cl = $("#desk-f-clear");
+    if (q) { q.value = D.f.q; q.addEventListener("input", function () { D.f.q = q.value; paintIssues(); }); }
+    if (pr) { pr.value = D.f.prio; pr.addEventListener("change", function () { D.f.prio = pr.value; paintIssues(); }); }
+    if (du) { du.value = D.f.due; du.addEventListener("change", function () { D.f.due = du.value; paintIssues(); }); }
+    if (cl) cl.addEventListener("click", function () {
+      D.f = { q: "", prio: "", due: "" };
+      if (q) q.value = "";
+      if (pr) pr.value = "";
+      if (du) du.value = "";
+      paintIssues();
+    });
+  }
+
   function paintIssues() {
     var box = $("#desk-issues");
     var cnt = $("#desk-issues-count");
@@ -328,13 +386,23 @@
       if (da !== db) return da < db ? -1 : 1;
       return (a.issue_no || 0) - (b.issue_no || 0);
     });
-    if (cnt) cnt.textContent = I("desk.issues.count", { n: open.length });
+    var rows = deskFiltered(open);
+    var filtering = !!(D.f.q || D.f.prio || D.f.due);
+    if (cnt) cnt.textContent = filtering
+      ? I("desk.filter.count", { n: rows.length, total: open.length })
+      : I("desk.issues.count", { n: open.length });
+    var clear = $("#desk-f-clear");
+    if (clear) clear.hidden = !filtering;
     if (!open.length) {
       box.innerHTML = '<p class="desk-empty">' + esc(I("desk.issues.empty")) +
         '<br><a class="desk-empty-link" href="#/tasks">' + esc(I("desk.issues.emptyLink")) + "</a></p>";
       return;
     }
-    var soon = open.slice(0, 12);
+    if (!rows.length) {
+      box.innerHTML = '<p class="desk-empty">' + esc(I("desk.filter.empty")) + "</p>";
+      return;
+    }
+    var soon = rows.slice(0, 12);
     box.innerHTML = '<ul class="desk-list">' + soon.map(function (it) {
       var p = D.projects[it.project_id];
       var late = ymd(it.due_on) && ymd(it.due_on) < today && OPEN_STATUSES.indexOf(it.status) >= 0;
@@ -351,7 +419,7 @@
         "</div>" +
       "</li>";
     }).join("") + "</ul>" +
-      (open.length > soon.length ? '<p class="desk-more-note">' + esc(I("desk.issues.more", { n: open.length - soon.length })) + "</p>" : "");
+      (rows.length > soon.length ? '<p class="desk-more-note">' + esc(I("desk.issues.more", { n: rows.length - soon.length })) + "</p>" : "");
     $$("[data-desk-st]", box).forEach(function (sel) {
       sel.addEventListener("change", function () { changeStatus(sel); });
     });

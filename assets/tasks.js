@@ -487,7 +487,7 @@
     issues: [], comments: {}, relations: {}, approvals: {}, checklist: {}, histories: {},
     invites: [], claimed: 0,
     view: "list", q: "", fAssignee: "", fStatus: "", fPriority: "", fFrom: "", fTo: "",
-    cal: "", sel: {}, detail: null, projEditing: null, error: ""
+    cal: "", sel: {}, detail: null, projEditing: null, error: "", kbDrag: null
   };
   var RM_TRACKERS = ["task", "bug", "feature", "support"];
   var RM_PRIOS = ["low", "normal", "high", "urgent"];
@@ -664,6 +664,7 @@
         '<span class="spacer"></span>' +
         '<div class="rm-views" role="group">' +
           '<button type="button" class="fchip" data-rview="list" aria-pressed="true">' + esc(rmI("view.list")) + "</button>" +
+          '<button type="button" class="fchip" data-rview="board" aria-pressed="false">' + esc(rmI("view.board")) + "</button>" +
           '<button type="button" class="fchip" data-rview="gantt" aria-pressed="false">' + esc(rmI("view.gantt")) + "</button>" +
           '<button type="button" class="fchip" data-rview="calendar" aria-pressed="false">' + esc(rmI("view.calendar")) + "</button>" +
         "</div>" +
@@ -691,6 +692,7 @@
       "</div>" +
       '<p class="tasks-msg" id="rm-msg" role="status" aria-live="polite"></p>' +
       '<div class="rm-panel" id="rm-list"></div>' +
+      '<div class="rm-panel rm-board" id="rm-board" hidden></div>' +
       '<div class="rm-panel" id="rm-gantt" hidden></div>' +
       '<div class="rm-panel" id="rm-calendar" hidden></div>' +
       '<div class="rm-modal" id="rm-modal" hidden role="dialog" aria-modal="true">' +
@@ -1044,9 +1046,10 @@
   }
 
   function rmRender() {
-    var list = $("#rm-list"), gantt = $("#rm-gantt"), cal = $("#rm-calendar");
+    var list = $("#rm-list"), gantt = $("#rm-gantt"), cal = $("#rm-calendar"), kb = $("#rm-board");
     if (!list) return;
     list.hidden = RM.view !== "list";
+    if (kb) kb.hidden = RM.view !== "board";
     if (gantt) gantt.hidden = RM.view !== "gantt";
     if (cal) cal.hidden = RM.view !== "calendar";
     var rows = rmVisible();
@@ -1054,6 +1057,7 @@
     if (cnt) cnt.textContent = rmI("count", { n: rows.length, total: RM.issues.length });
     if (!RM.project) {
       list.innerHTML = '<p class="rm-empty">' + esc(rmI("empty.project")) + "</p>";
+      if (kb) kb.innerHTML = "";
       if (gantt) gantt.innerHTML = "";
       if (cal) cal.innerHTML = "";
       return;
@@ -1062,6 +1066,8 @@
       list.innerHTML = rows.length ? rmTree(rows).map(function (x) { return rmRow(x.it, x.depth); }).join("")
         : '<p class="rm-empty">' + esc(rmI("empty.issues")) + "</p>";
       rmBindRows();
+    } else if (RM.view === "board") {
+      rmBoard(rows);
     } else if (RM.view === "gantt") {
       rmGantt(rows);
     } else {
@@ -1327,6 +1333,151 @@
     $("#rm-cal-today").addEventListener("click", function () { RM.cal = monthOf(todayKST()); rmRender(); });
     [].forEach.call(box.querySelectorAll(".rm-cal-item"), function (b) {
       b.addEventListener("click", function () { rmOpenIssue(b.getAttribute("data-id")); });
+    });
+  }
+
+  /* ------- v10.20 — 칸반 보드 (상태별 칸 · 끌어 옮기기 · ◀▶ 빠른 변경) ------- */
+  var RM_KB_COLS = ["new", "in_progress", "feedback", "resolved", "closed", "hold"];
+
+  function rmBoardCard(it, canWrite) {
+    var late = it.due_on && ymd(it.due_on) < todayKST() && rmKbOpen(it.status);
+    var prog = Math.max(0, Math.min(100, Number(it.progress) || 0));
+    var who = rmName(it.assignee_id) || rmI("noAssignee");
+    var due = ymd(it.due_on);
+    return '<article class="rm-kb-card is-' + esc(it.priority || "normal") + '" data-id="' + esc(it.id) + '"' +
+      (canWrite ? ' draggable="true"' : "") + ' tabindex="0" role="listitem">' +
+      '<div class="rm-kb-top"><span class="rm-kb-no">#' + esc(it.issue_no) + "</span>" +
+        (it.priority === "urgent" || it.priority === "high" ? rmPill("prio", it.priority) : "") +
+      "</div>" +
+      '<p class="rm-kb-subject">' + esc(it.subject) + "</p>" +
+      '<div class="rm-kb-meta">' +
+        '<span class="rm-kb-who" title="' + esc(rmI("assignee")) + '">' + esc(who) + "</span>" +
+        (due ? '<span class="rm-kb-due' + (late ? " is-late" : "") + '">' + esc(due.slice(5).replace("-", ".")) + "</span>"
+             : '<span class="rm-kb-due is-none">' + esc(rmI("noDue")) + "</span>") +
+      "</div>" +
+      '<div class="rm-kb-foot">' +
+        '<span class="rm-prog" aria-hidden="true"><i style="width:' + prog + '%"></i></span>' +
+        (canWrite ? '<span class="rm-kb-move">' +
+          '<button type="button" class="rm-kb-btn" data-kb-prev aria-label="' + esc(rmI("kb.prev")) + '" title="' + esc(rmI("kb.prev")) + '">◀</button>' +
+          '<button type="button" class="rm-kb-btn" data-kb-next aria-label="' + esc(rmI("kb.next")) + '" title="' + esc(rmI("kb.next")) + '">▶</button>' +
+        "</span>" : "") +
+      "</div>" +
+    "</article>";
+  }
+
+  function rmKbOpen(st) { return ["closed", "resolved"].indexOf(st || "new") < 0; }
+
+  function rmBoard(rows) {
+    var box = $("#rm-board");
+    if (!box) return;
+    var canWrite = rmCanWrite();
+    box.innerHTML = '<div class="rm-kb-bar">' +
+        '<p class="rm-kb-hint">' + esc(canWrite ? rmI("kb.hint") : rmI("kb.hintRead")) + "</p>" +
+        '<span class="rm-kb-total">' + esc(rmI("kb.total", { n: rows.length })) + "</span>" +
+      "</div>" +
+      '<div class="rm-kb">' + RM_KB_COLS.map(function (st) {
+        var items = rows.filter(function (it) { return (it.status || "new") === st; });
+        items.sort(function (a, b) {
+          var pa = RM_PRIOS.indexOf(a.priority), pb = RM_PRIOS.indexOf(b.priority);
+          pa = pa < 0 ? 1 : pa; pb = pb < 0 ? 1 : pb;
+          if (pa !== pb) return pb - pa;
+          var da = ymd(a.due_on) || "9999-99-99", db = ymd(b.due_on) || "9999-99-99";
+          if (da !== db) return da < db ? -1 : 1;
+          return (a.issue_no || 0) - (b.issue_no || 0);
+        });
+        return '<section class="rm-kb-col is-' + st + '" data-kb-col="' + st + '" aria-label="' + esc(rmI("st." + st)) + '">' +
+          '<header class="rm-kb-head">' +
+            '<h4>' + esc(rmI("st." + st)) + "</h4>" +
+            '<span class="rm-kb-n' + (items.length ? " has" : "") + '">' + items.length + "</span>" +
+          "</header>" +
+          '<div class="rm-kb-cards" data-kb-drop="' + st + '" role="list">' +
+            (items.length ? items.map(function (it) { return rmBoardCard(it, canWrite); }).join("")
+                          : '<p class="rm-kb-empty">' + esc(rmI("kb.empty")) + "</p>") +
+          "</div>" +
+        "</section>";
+      }).join("") + "</div>";
+    rmBindBoard(box, canWrite);
+  }
+
+  function rmKbStep(st, dir) {
+    var i = RM_KB_COLS.indexOf(st);
+    if (i < 0) i = 0;
+    var next = i + dir;
+    if (next < 0 || next >= RM_KB_COLS.length) return null;
+    return RM_KB_COLS[next];
+  }
+
+  function rmBindBoard(box, canWrite) {
+    [].forEach.call(box.querySelectorAll(".rm-kb-card"), function (card) {
+      var id = card.getAttribute("data-id"), it = rmFind(id);
+      function open() { rmOpenIssue(id); }
+      card.addEventListener("click", function (e) {
+        if (e.target && e.target.closest("button")) return;
+        open();
+      });
+      card.addEventListener("keydown", function (e) {
+        if (e.target && e.target.closest("button")) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+        else if (canWrite && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+          var st = rmKbStep(it ? it.status : "new", e.key === "ArrowRight" ? 1 : -1);
+          if (st) { e.preventDefault(); rmInlinePatch(id, { status: st }); }
+        }
+      });
+      var prev = card.querySelector("[data-kb-prev]"), next = card.querySelector("[data-kb-next]");
+      if (prev) prev.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var st = rmKbStep(it ? it.status : "new", -1);
+        if (st) rmInlinePatch(id, { status: st });
+      });
+      if (next) next.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var st = rmKbStep(it ? it.status : "new", 1);
+        if (st) rmInlinePatch(id, { status: st });
+      });
+      if (!canWrite) return;
+      card.addEventListener("dragstart", function (e) {
+        RM.kbDrag = id;
+        card.classList.add("is-drag");
+        if (e.dataTransfer) {
+          try {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", id);
+          } catch (err) { /* 옛 브라우저 */ }
+        }
+      });
+      card.addEventListener("dragend", function () {
+        card.classList.remove("is-drag");
+        [].forEach.call(box.querySelectorAll(".rm-kb-col.is-over"), function (c) { c.classList.remove("is-over"); });
+      });
+    });
+    if (!canWrite) return;
+    [].forEach.call(box.querySelectorAll(".rm-kb-col"), function (col) {
+      var drop = col.querySelector("[data-kb-drop]") || col;
+      function over(e) {
+        e.preventDefault();
+        if (e.dataTransfer) { try { e.dataTransfer.dropEffect = "move"; } catch (err) { /* noop */ } }
+        col.classList.add("is-over");
+      }
+      [col, drop].forEach(function (zone) {
+        zone.addEventListener("dragover", over);
+        zone.addEventListener("dragenter", over);
+        zone.addEventListener("dragleave", function (e) {
+          if (e.target && e.target.closest && e.target.closest(".rm-kb-card")) return;
+          col.classList.remove("is-over");
+        });
+        zone.addEventListener("drop", function (e) {
+          e.preventDefault();
+          col.classList.remove("is-over");
+          var id = "";
+          try { id = e.dataTransfer ? e.dataTransfer.getData("text/plain") : ""; } catch (err) { id = ""; }
+          if (!id) id = RM.kbDrag;
+          RM.kbDrag = null;
+          var st = col.getAttribute("data-kb-col");
+          var it = rmFind(id);
+          if (!it || !st || (it.status || "new") === st) return;
+          rmInlinePatch(id, { status: st });
+        });
+      });
     });
   }
 

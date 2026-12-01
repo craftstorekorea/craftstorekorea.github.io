@@ -744,14 +744,69 @@
     return v.toLocaleString("ko-KR");
   }
 
-  /* ---------------- 인쇄 / PDF ---------------- */
-  function printDoc(doc) {
+  /* ---------------- 인쇄 / PDF (v10.20 — A4 공문서·품의서 양식) ---------------- */
+  function printRole(s, i, n, rule) {
+    var base;
+    if (s.kind === "agree") base = I("appr.kind.agree");
+    else if (n === 1) base = rule ? I("appr.kind.rule") : I("appr.kind.approve");
+    else if (i === 0) base = I("appr.step.n", { n: 1 });
+    else if (i === n - 1) base = I("appr.print.final");
+    else base = I("appr.step.n", { n: s.step_order || i + 1 });
+    if (s.delegate_id && s.delegate_id !== s.approver_id) {
+      base += " · " + I(isAdminAct(s) ? "appr.kind.adminAct" : "appr.kind.delegate");
+    }
+    return base;
+  }
+
+  /* 결재 의견 — 결재선 단계의 의견과 이력의 의견을 한 표로 모읍니다(같은 글은 한 번만). */
+  function printOpinions(doc) {
+    var out = [], seen = {};
+    var seq = flowSteps(doc).sort(function (a, b) { return (a.step_order || 0) - (b.step_order || 0); });
+    seq.forEach(function (s, i) {
+      if (!s.comment) return;
+      var key = (s.approver_name || "") + "|" + s.comment;
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push({ at: s.acted_at, who: s.approver_name || "", what: printRole(s, i, seq.length, !!doc.applied_rule), note: s.comment });
+    });
+    (state.logs[doc.id] || []).forEach(function (l) {
+      if (!l.comment) return;
+      var key = (l.actor_name || "") + "|" + l.comment;
+      if (seen[key]) return;
+      seen[key] = 1;
+      var label = I("appr.log." + l.action);
+      out.push({ at: l.created_at, who: l.actor_name || "", what: label === "appr.log." + l.action ? l.action : label, note: l.comment });
+    });
+    out.sort(function (a, b) { return String(a.at || "") < String(b.at || "") ? -1 : 1; });
+    return out;
+  }
+
+  function printDoc(doc, opts) {
     if (!doc) return;
+    opts = opts || {};
     var rows = fieldRows(doc);
     var list = stepsOf(doc);
     var seq = list.filter(function (s) { return s.kind !== "ref"; })
                   .sort(function (a, b) { return (a.step_order || 0) - (b.step_order || 0); });
     var refs = list.filter(function (s) { return s.kind === "ref"; });
+    var rule = !!(doc.applied_rule && (doc.applied_rule.rule_id || doc.rule_id));
+    var attach = (doc.fields || {}).attachment || "";
+    var opinions = printOpinions(doc);
+    var linked = doc.linked_task_id
+      ? ((issueById(doc.linked_task_id) ? issueLabel(issueById(doc.linked_task_id)) : doc.linked_task_id) +
+         " → " + I(targetKey(doc.task_target_status)))
+      : "";
+    /* 양식 필드는 한 줄에 두 칸씩 놓아 A4 한 장을 아낍니다. */
+    var infoRows = "", pair = [];
+    function flush() {
+      if (!pair.length) return;
+      var a = pair[0], b = pair[1];
+      infoRows += "<tr><th>" + esc(a.label) + "</th><td>" + esc(a.value) + "</td>" +
+        (b ? "<th>" + esc(b.label) + "</th><td>" + esc(b.value) + "</td>" : '<td colspan="2"></td>') + "</tr>";
+      pair = [];
+    }
+    rows.forEach(function (r) { pair.push(r); if (pair.length === 2) flush(); });
+    flush();
     var old = $("#appr-print-sheet");
     if (old) old.parentNode.removeChild(old);
     var sheet = document.createElement("section");
@@ -759,45 +814,65 @@
     sheet.className = "appr-print-sheet";
     sheet.setAttribute("aria-hidden", "true");
     sheet.innerHTML =
-      '<header class="ap-head">' +
-        "<h1>" + esc(doc.title || "") + "</h1>" +
-        '<div class="ap-meta"><span>' + esc(I("appr.no")) + " " + esc(doc.doc_no || "") + "</span>" +
-        "<span>" + esc(formName(doc, false)) + "</span>" +
-        "<span>" + esc(I("appr.meta.status")) + ": " + esc(I(statusKey(doc.status))) + "</span></div>" +
-      "</header>" +
-      '<table class="ap-info"><tbody>' +
-        "<tr><th>" + esc(I("appr.meta.drafter")) + "</th><td>" + esc(doc.drafter_name || "") + "</td></tr>" +
-        "<tr><th>" + esc(I("appr.meta.submitted")) + "</th><td>" +
-          esc(doc.submitted_at ? fmtTime(doc.submitted_at) : I("appr.meta.draft")) + "</td></tr>" +
-        (doc.linked_task_id ? "<tr><th>" + esc(I("appr.link.title")) + "</th><td>" +
-          esc((issueById(doc.linked_task_id) ? issueLabel(issueById(doc.linked_task_id)) : doc.linked_task_id) +
-              " → " + I(targetKey(doc.task_target_status))) + "</td></tr>" : "") +
-        rows.map(function (r) {
-          return "<tr><th>" + esc(r.label) + "</th><td>" + esc(r.value) + "</td></tr>";
-        }).join("") +
-      "</tbody></table>" +
-      '<h2>' + esc(I("appr.detail.body")) + "</h2>" +
-      '<div class="ap-body">' + esc(doc.body || "") + "</div>" +
-      '<h2>' + esc(I("appr.line.title")) + "</h2>" +
-      '<table class="ap-sign"><thead><tr>' +
-        '<th>' + esc(I("appr.line.drafter")) + "</th>" +
-        seq.map(function (s) {
-          return "<th>" + (s.kind === "agree" ? esc(I("appr.kind.agree")) + " " : "") +
-            esc(s.approver_name || "") + "</th>";
-        }).join("") +
-        (refs.length ? "<th>" + esc(I("appr.kind.ref")) + "</th>" : "") +
-      "</tr></thead><tbody><tr>" +
-        '<td class="ap-sign-box">' + esc(doc.drafter_name || "") + "<br><span>" + esc(fmtDate(doc.created_at)) + "</span></td>" +
-        seq.map(function (s) {
-          return '<td class="ap-sign-box' + (s.status === "rejected" ? " is-rejected" : "") + '">' +
-            ((s.status === "approved") ? esc(I("appr.signed")) + "<br><span>" + esc(fmtDate(s.acted_at)) + "</span>"
-                                       : "") + "</td>";
-        }).join("") +
-        (refs.length ? '<td class="ap-sign-box is-ref">' + refs.map(function (s) { return esc(s.approver_name || ""); }).join(", ") + "</td>" : "") +
-      "</tr></tbody></table>" +
-      '<p class="ap-foot">' + esc(I("appr.print.foot")) + " · " + esc(I("appr.no")) + " " + esc(doc.doc_no || "") + "</p>";
+      '<div class="ap-sheet">' +
+        '<div class="ap-top"><span class="ap-form">' + esc(formName(doc, false)) + "</span>" +
+          '<span class="ap-no">' + esc(I("appr.no")) + " " + esc(doc.doc_no || "") + "</span></div>" +
+        '<h1 class="ap-title">' + esc(doc.title || "") + "</h1>" +
+        '<table class="ap-sign"><thead><tr>' +
+          '<th class="ap-sign-role">' + esc(I("appr.line.drafter")) + "</th>" +
+          seq.map(function (s, i) {
+            return '<th class="ap-sign-role' + (s.kind === "agree" ? " is-agree" : "") + '">' + esc(printRole(s, i, seq.length, rule)) + "</th>";
+          }).join("") +
+          (refs.length ? '<th class="ap-sign-role">' + esc(I("appr.kind.ref")) + "</th>" : "") +
+        "</tr></thead><tbody><tr>" +
+          '<td class="ap-sign-box"><b>' + esc(doc.drafter_name || "") + "</b>" +
+            '<span class="ap-st is-done">' + esc(I("appr.line.drafter")) + "</span>" +
+            '<span class="ap-at">' + esc(fmtTime(doc.created_at)) + "</span></td>" +
+          seq.map(function (s) {
+            var cls = s.status === "approved" ? "is-done" : s.status === "rejected" ? "is-rejected" : "is-wait";
+            return '<td class="ap-sign-box' + (s.status === "rejected" ? " is-rejected" : "") + '">' +
+              "<b>" + esc(s.approver_name || "") + (s.delegate_name && s.delegate_id !== s.approver_id
+                ? " <em>(" + esc(s.delegate_name) + ")</em>" : "") + "</b>" +
+              '<span class="ap-st ' + cls + '">' + esc(I(stepKey(s.status))) + "</span>" +
+              (s.acted_at ? '<span class="ap-at">' + esc(fmtTime(s.acted_at)) + "</span>" : "") +
+              (s.status === "approved" ? '<span class="ap-sign-mark">' + esc(I("appr.signed")) + "</span>" : "") +
+            "</td>";
+          }).join("") +
+          (refs.length ? '<td class="ap-sign-box is-ref">' + refs.map(function (s) {
+            return esc(s.approver_name || "") + (s.viewed_at ? "<span class=\"ap-at\">" + esc(fmtTime(s.viewed_at)) + "</span>" : "");
+          }).join("<br>") + "</td>" : "") +
+        "</tr></tbody></table>" +
+        (rule ? '<p class="ap-note">' + esc(I("appr.rule.appliedNote", {
+          max: money(doc.applied_rule.max_amount), amount: money(doc.applied_rule.amount),
+          name: doc.applied_rule.approver_name || "" })) + "</p>" : "") +
+        '<table class="ap-info"><tbody>' +
+          "<tr><th>" + esc(I("appr.meta.drafter")) + "</th><td>" + esc(doc.drafter_name || "") + "</td>" +
+            "<th>" + esc(I("appr.meta.status")) + "</th><td>" + esc(I(statusKey(doc.status))) + "</td></tr>" +
+          "<tr><th>" + esc(I("appr.meta.created")) + "</th><td>" + esc(fmtDate(doc.created_at)) + "</td>" +
+            "<th>" + esc(I("appr.meta.submitted")) + "</th><td>" +
+            esc(doc.submitted_at ? fmtTime(doc.submitted_at) : I("appr.meta.draft")) + "</td></tr>" +
+          (doc.completed_at ? "<tr><th>" + esc(I("appr.print.done")) + "</th><td>" + esc(fmtTime(doc.completed_at)) + "</td><td colspan=\"2\"></td></tr>" : "") +
+          infoRows +
+          (linked ? '<tr><th>' + esc(I("appr.link.title")) + '</th><td colspan="3">' + esc(linked) + "</td></tr>" : "") +
+          (attach ? '<tr><th>' + esc(I("appr.meta.attach")) + '</th><td colspan="3">' + esc(attach) + "</td></tr>" : "") +
+        "</tbody></table>" +
+        '<h2>' + esc(I("appr.detail.body")) + "</h2>" +
+        '<div class="ap-body">' + (doc.body ? esc(doc.body) : '<span class="muted">' + esc(I("appr.detail.noBody")) + "</span>") + "</div>" +
+        '<h2>' + esc(I("appr.print.opinions")) + "</h2>" +
+        (opinions.length
+          ? '<table class="ap-opinions"><thead><tr><th>' + esc(I("appr.print.when")) + "</th><th>" + esc(I("appr.print.who")) +
+            "</th><th>" + esc(I("appr.print.kind")) + "</th><th>" + esc(I("appr.print.opinion")) + "</th></tr></thead><tbody>" +
+            opinions.map(function (o) {
+              return "<tr><td>" + esc(fmtTime(o.at)) + "</td><td>" + esc(o.who) + "</td><td>" + esc(o.what) +
+                "</td><td class=\"ap-op\">" + esc(o.note) + "</td></tr>";
+            }).join("") + "</tbody></table>"
+          : '<p class=\"ap-none\">' + esc(I("appr.print.noOpinions")) + "</p>") +
+        '<p class="ap-foot">' + esc(I("appr.print.foot")) + " · " + esc(I("appr.no")) + " " + esc(doc.doc_no || "") +
+          " · " + esc(I("appr.print.printed", { at: fmtTime(new Date().toISOString()) })) + "</p>" +
+      "</div>";
     document.body.appendChild(sheet);
     document.body.classList.add("is-printing");
+    if (opts.quiet) return sheet;   /* 미리보기 — 인쇄 창을 열지 않고 그대로 둡니다. */
     try { window.print(); } catch (e) { /* 인쇄 창을 막은 브라우저 */ }
     setTimeout(function () {
       document.body.classList.remove("is-printing");
@@ -1458,6 +1533,13 @@
     }
   }
 
+  /* v10.20 — #/approvals?doc=<id> 로 들어오면 그 문서를 바로 엽니다(알림·내 업무 홈 링크). */
+  function hashDocParam() {
+    var m = /[?&]doc=([^&]+)/.exec(String(location.hash || ""));
+    if (!m) return "";
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
+
   function show() {
     build();
     refresh();          /* v6.0 — 지연 로딩 뒤 처음 열 때도 머리글을 지금 언어로 그립니다 */
@@ -1465,7 +1547,9 @@
     if (!signedIn()) return;
     refreshAll().then(function () {
       var p = takePrefill();
-      if (p) openCompose(p);
+      if (p) { openCompose(p); return; }
+      var want = hashDocParam();
+      if (want && (!state.doc || state.doc.id !== want)) openDoc(want);
     });
   }
 
@@ -1513,6 +1597,9 @@
     csv: csvText,
     downloadCsv: downloadCsv,
     print: function () { return printDoc(state.doc); },
+    /* v10.20 — 인쇄본만 만들어 보기(인쇄 창 없이). 시험·미리보기용. */
+    printSheet: function (quiet) { return printDoc(state.doc, { quiet: quiet !== false }); },
+    clearPrint: clearPrint,
     state: state
   };
 
