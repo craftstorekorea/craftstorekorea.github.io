@@ -1,8 +1,8 @@
 {
   "name": "SBPress",
   "kind": "core-manifest",
-  "version": "10.20",
-  "generatedAt": "2026-12-01T19:04:02+09:00",
+  "version": "10.20.1",
+  "generatedAt": "2026-12-02T12:26:26+09:00",
   "generator": "craftstore_site/sync_template.py --manifest",
   "engine": {
     "html": {
@@ -149,7 +149,7 @@
         "strategy": "copy"
       },
       "sw.js": {
-        "sha256": "abc6cfc6d56c80297484b6faab4e59342f595a8fc54d3a2fe116ac48b88d069e",
+        "sha256": "58df506c565a6cab3b72cecbff879755be165fc608b9242146ecaccaa29eb9f9",
         "strategy": "copy"
       },
       "assets/plugins/admin-json-export.js": {
@@ -317,7 +317,7 @@
         "strategy": "copy"
       },
       "scripts/measure_traffic.py": {
-        "sha256": "b4c70a773d1def85c5498f9911f9ccb26686a6de503a96941c28cbd38904b29c",
+        "sha256": "bd49b30b16a86119e12cfdef4a076ea0bb009957390408403362bffd1b7602ba",
         "strategy": "copy"
       },
       "scripts/clone_site.py": {
