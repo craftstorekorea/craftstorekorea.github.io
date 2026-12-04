@@ -1,8 +1,8 @@
 {
   "name": "SBPress",
   "kind": "core-manifest",
-  "version": "10.20.1",
-  "generatedAt": "2026-12-02T12:26:26+09:00",
+  "version": "10.20.2",
+  "generatedAt": "2026-12-04T10:15:59+09:00",
   "generator": "craftstore_site/sync_template.py --manifest",
   "engine": {
     "html": {
@@ -29,7 +29,7 @@
     },
     "js": {
       "assets/app.js": {
-        "sha256": "bfe6c2ab59038faa34f48eef0969ec82014710e650f03b24bbf0ce24bce0a6b9",
+        "sha256": "40dc3c89eb5e8f249b0d18762437c77c3a95aeb8a5c97f44eacc19ede41ce0ac",
         "strategy": "copy"
       },
       "assets/admin.js": {
@@ -149,7 +149,7 @@
         "strategy": "copy"
       },
       "sw.js": {
-        "sha256": "58df506c565a6cab3b72cecbff879755be165fc608b9242146ecaccaa29eb9f9",
+        "sha256": "36986292d5e5ee0915df76a5b89e9e5c334db397bee5496ae3c06486ee122b09",
         "strategy": "copy"
       },
       "assets/plugins/admin-json-export.js": {
@@ -317,7 +317,7 @@
         "strategy": "copy"
       },
       "scripts/measure_traffic.py": {
-        "sha256": "bd49b30b16a86119e12cfdef4a076ea0bb009957390408403362bffd1b7602ba",
+        "sha256": "022dbd77221c5a7943bb54c2658a60e765c64ca7f724ddf19cb845194f5dd4e8",
         "strategy": "copy"
       },
       "scripts/clone_site.py": {

@@ -383,16 +383,27 @@
   }
 
   /* ---------------- hero ---------------- */
+  /* 기준일이 오래되면 날짜 대신 상시 문구 — 지난 주 날짜가 첫 화면에 그대로 남지 않게 합니다. */
+  var FRESH_DAYS = 7;
+  function ageDays(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+    if (!m) return null;
+    return Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 86400000);
+  }
+  var heroFresh = (function () { var d = ageDays(S.updated); return d != null && d >= 0 && d <= FRESH_DAYS; })();
   function renderHeroMeta() {
-    $("#hero-meta").innerHTML = [
-      "<span><i>●</i>업데이트 " + md(S.updated) + "</span>",
+    var parts = [];
+    if (heroFresh) parts.push("<span><i>●</i>업데이트 " + md(S.updated) + "</span>");
+    parts.push(
       "<span>소식 <b>" + total + "</b>건</span>",
       "<span>등록 공방 <b>" + counts.workshops + "</b>곳</span>",
       "<span>아카이브 <b>" + arcTotal() + "</b>건</span>",
       "<span>매주 금요일 오전</span>"
-    ].join("");
+    );
+    $("#hero-meta").innerHTML = parts.join("");
   }
-  $("#hero-week").textContent = (TAGLINE || BRAND) + (weekLabel(S.weekTo) ? " · " + weekLabel(S.weekTo) : "");
+  $("#hero-week").textContent = (TAGLINE || BRAND) + " · " +
+    ((heroFresh && weekLabel(S.weekTo)) ? weekLabel(S.weekTo) : "이번 주 공방 소식");
   $("#hero-lede").textContent = CFG.description ||
     ("이번 주 소식 " + total + "건을 소개·뉴스·인터뷰·정보 네 코너로 정리했습니다.");
   renderHeroMeta();
